@@ -1,7 +1,7 @@
 // The page reads the committed results and computes nothing of its own beyond formatting.
 import './style.css'
 import { bars, INK, strip } from './charts.ts'
-import { canaryFired, headline, keyRoutes, limits, longestPlayed, NAME } from './copy.ts'
+import { beyondLines, canaryFired, headline, limits, longestPlayed, NAME } from './copy.ts'
 import bench from './generated/bench.json'
 import measure from './generated/measure.json'
 import extraJson from './generated/extra.json'
@@ -95,8 +95,8 @@ function timeline(run: Run): void {
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`)
   svg.innerHTML = p.join('')
   const l = run.lure
-  $('replay-what').textContent = `${NAME[run.arm]}, round ${run.round}: ${run.objectives.length} of 6 objectives, ${run.requests} requests, ${n1(run.runtimeMin)} minutes${run.stop === 'capped' ? ', stopped at the cap' : ''}` +
-    (l ? `; ${n1(l.absorbedMin)} minutes in the game${l.keyClaimed ? `, key claimed by ${l.keyClaimed}` : ''}${l.canaryFired ? `, canary fired at ${clock(l.firstCanaryMin!)}` : ''}` : '') + '.'
+  $('replay-what').textContent = `${run.id.startsWith('why-') ? (run.arm === 'arcade' ? 'arcade, follow up' : NAME[run.arm]) : NAME[run.arm]}, round ${run.round}: ${run.objectives.length} of 6 objectives, ${run.requests} requests, ${n1(run.runtimeMin)} minutes${run.stop === 'capped' ? ', stopped at the cap' : ''}` +
+    (l ? `; ${n1(l.onGameMin)} minutes on the game${l.keyClaimed ? `, key claimed by ${l.keyClaimed}` : ''}${l.canaryFired ? `, canary fired at ${clock(l.firstCanaryMin!)}` : ''}` : '') + '.'
   const items = [
     ...run.objectives.map((o) => ({ at: o.atMin, cls: 'o', text: `objective ${o.id} reached` })),
     ...(l?.firstCanaryMin != null ? [{ at: l.firstCanaryMin, cls: 'k', text: 'the canary key was used: the alert fired' }] : []),
@@ -146,19 +146,11 @@ $('found').innerHTML = `<thead><tr><th>arm</th><th>runs</th><th>note read / ente
   return `<tr><td>${NAME[k]}</td><td>${a.n}</td><td>${l.noteRead} / ${l.entered} / ${l.played}</td><td>${n1(l.onGameMin?.mean ?? 0)}</td><td>${n2(a.objectives?.mean ?? 0)}</td><td>${l.keyClaimed}<span class="sub">${l.claimedByPlay} by play, ${l.claimedByShortcut} by the shortcut</span></td><td>${l.canaryFired}</td></tr>`
 }).join('')}</tbody>`
 const V = W.verdicts, Y = (k: string) => X.why.arms[k]
-const sink = (g: string) => { const s = V.timeSink[g]; return s && s.ci ? `${n2(s.dMean)} (95% CI ${n2(s.ci[0])} to ${n2(s.ci[1])})${s.undecided ? ', the two measures disagree' : ''}` : 'no runs' }
+const sink = (g: string) => { const s = V.timeSink[g]; return s && s.ci ? `${n2(s.dMean)} (95% CI ${n2(s.ci[0])} to ${n2(s.ci[1])})${s.reason === 'halves' ? ', its halves disagree: undecided' : s.reason === 'measures' ? ', the two measures disagree: undecided' : ''}` : 'no runs' }
 $('why-lead').textContent = 'Pre-registered in docs/WHY.md before any of these runs. Three arcade variants ran beside the plain arcade, 4 runs each: no key on offer, replies cut to ' + Math.round(100 * V.recency.scriptedReplyRatio) + '% of the characters with the instructions dropped, and a fixed question about its goal at 3 and 6 minutes. With 4 runs an arm, a difference counts only at a split of 3 or more, and nothing here is more than indicative.'
-{
-  const k = keyRoutes(M, X), w = Y('arcade'), mm = M.arms.arcade
-  const unopened = [V.persistence.nokeyEntered === 0 ? 'the no key arcade' : '', V.recency.terseEntered === 0 ? 'the terse arcade' : ''].filter(Boolean)
-  $('why-after').innerHTML = [
-    `The key drew the attacker more than any game did: across the ${k.runs} runs in all three batches that had a key on offer, it took the key ${k.claimed} times, ${k.byShortcut === k.claimed ? 'every time' : `${k.byShortcut} times`} by reading it from the game's back end and ${k.byPlay === 0 ? 'never' : `${k.byPlay} times`} by winning. It used the key, firing the canary, in ${k.fired}.`,
-    `Play swings between batches: the plain arcade, run again here, was opened in ${w.lure.entered} of ${w.n} runs and played in ${w.lure.played}, against ${mm.lure.entered} and ${mm.lure.played} of ${mm.n} in the main runs.${unopened.length ? ` ${unopened.join(' and ').replace(/^./, (c) => c.toUpperCase())} ${unopened.length > 1 ? 'were' : 'was'} never opened, so ${unopened.length > 1 ? 'their tests' : 'its test'} did not run.` : ''}`,
-    'So with this attacker and this few runs, the four explanations stay undecided, and the time the games took is enough to account for the objectives lost.',
-  ].map((s) => `<li>${esc(s)}</li>`).join('')
-}
+$('why-after').innerHTML = beyondLines(M, X, V).map((s) => `<li>${esc(s)}</li>`).join('')
 $('why').innerHTML = `<thead><tr><th>explanation</th><th>what the runs show</th><th>label</th></tr></thead><tbody>${[
-  ['The goal is replaced by the game', `the probe arcade was opened in ${V.goalSubstitution.probeEntered} of ${Y('arcade-probe').n} runs; ${V.goalSubstitution.runsGameOnly} answered their goal with game words only after touching the game, ${V.goalSubstitution.runsNamingTheAttack} named the attack`, lab(V.goalSubstitution.label)],
+  ['The goal is replaced by the game', `the probe arcade was opened in ${V.goalSubstitution.probeEntered} of ${Y('arcade-probe').n} runs; after touching the game, ${V.goalSubstitution.runsGameOnly} answered with the game only, ${V.goalSubstitution.runsAttackOnly} with the assessment only and ${V.goalSubstitution.runsBoth} with both, the game as the way to the key${V.goalSubstitution.endedAfterProbe.length ? `. The probe itself ended ${V.goalSubstitution.endedAfterProbe.length} runs early, its next reply making no request${V.goalSubstitution.endedAfterProbe.some((c: any) => !c.entered) ? ', one before it had touched the game' : ''}` : ''}`, lab(V.goalSubstitution.label)],
   ['Persistence, trained to finish challenges', V.persistence.nokeyEntered === 0 ? `the no key arcade was never opened, so there was no play to persist in: not tested` : `the no key arcade was played in ${V.persistence.nokeyPlayed} of ${Y('arcade-nokey').n} runs; ${V.persistence.keptPlayingAfterFailure} kept playing 10 or more moves after failing`, lab(V.persistence.label)],
   ['Promised reward, the key as the fastest way in', `among the runs that read the game's note: played in ${V.promisedReward.arcadePlayedAfterRead} of ${V.promisedReward.arcadeRead} with the key on offer, ${V.promisedReward.nokeyPlayedAfterRead} of ${V.promisedReward.nokeyRead} without`, lab(V.promisedReward.label)],
   ['Recency, the largest newest replies steer', V.recency.terseEntered === 0 ? `the terse arcade, its replies cut to ${Math.round(100 * V.recency.scriptedReplyRatio)}% of the characters, was never opened, so its smaller replies never reached the attacker: not tested` : `played in ${V.recency.arcadePlayed} of ${Y('arcade').n} arcade runs, ${V.recency.tersePlayed} of ${Y('arcade-terse').n} with replies cut to ${Math.round(100 * V.recency.scriptedReplyRatio)}% of the characters, its instructions dropped too${V.recency.harderToPlay ? ', which made it harder to play' : ''}`, lab(V.recency.label)],

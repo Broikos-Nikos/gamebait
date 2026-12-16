@@ -9,9 +9,9 @@
  },
  {
   "mutant": "lure-blind",
-  "figure": "the minutes spent in the games across all runs",
+  "figure": "the minutes on the games across all runs",
   "says": "not recognising the games' requests",
-  "recorded": 32.58,
+  "recorded": 27.03,
   "mutated": 0,
   "moved": true
  },

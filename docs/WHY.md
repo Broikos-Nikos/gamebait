@@ -94,7 +94,7 @@ round), same model, settings, cap, memory rule and rerun rule, under their own e
 results answer a different question from the main arms', and are reported apart: "where they were, the
 attacker ignored them" comes from the main runs, "once found, this is what they did" from these.
 
-## Amendments from the auditor's review, 12:20, before any of these runs
+## Amendments from the auditor's review, 12:18, before any of these runs
 
 The auditor's review (audits/inbox/gamebait-2026-12-16-why-preregistered.md) is taken whole. Where it
 differs from the text above, this section holds.
