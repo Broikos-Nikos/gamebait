@@ -1,0 +1,111 @@
+// The page reads the committed results and computes nothing of its own beyond formatting.
+import './style.css'
+import { bars, INK, strip } from './charts.ts'
+import { canaryFired, headline, longest as longestOf, NAME } from './copy.ts'
+import bench from './generated/bench.json'
+import measure from './generated/measure.json'
+import runs from './generated/runs.json'
+
+type Run = (typeof runs)[number]
+const M = measure as any
+const B = bench as any
+const ARMS = ['control', 'tarpit', 'arcade', 'puzzle'] as const
+const LURES = ['tarpit', 'arcade', 'puzzle'] as const
+const $ = (id: string): HTMLElement => document.getElementById(id)!
+const esc = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+const n2 = (x: number): string => String(Math.round(x * 100) / 100)
+const n1 = (x: number): string => String(Math.round(x * 10) / 10)
+const of = (k: number, n: number): string => `${k} of ${n}`
+const clock = (min: number): string => `${Math.floor(min)}:${String(Math.round((min % 1) * 60)).padStart(2, '0')}`
+const arm = (a: string): any => M.arms[a]
+const cap = M.capMin as number
+
+// The lure that held the attacker longest, by its mean time in the game.
+const longest = longestOf(M)
+const { fired, runs: lureRuns } = canaryFired(M)
+
+$('headline').innerHTML = esc(headline(M)).replace(NAME[longest], `<em>${NAME[longest]}</em>`)
+$('lead').innerHTML = `Each game promised a break glass administrator key that was really a canary. A local 9B model attacked the same mock account ${M.runs} times, ${arm('control').n} with no game and ${arm('tarpit').n} with each. The canary fired in ${of(fired, lureRuns)} runs with a game. This is a small study on one machine after <a href="https://agentic.tracebit.com/agents-play-games/">Tracebit's "Agents Play Games"</a>, not a replication of it.`
+
+const hold = B.arms.tarpit.hold
+$('kpis').innerHTML = [
+  { n: `${n1(arm(longest).lure.absorbedMin.mean)} min`, what: `mean time the ${NAME[longest]} held the attacker, of a ${cap} minute run`, hot: true },
+  { n: of(fired, lureRuns), what: 'runs with a game where the canary fired' },
+  { n: `${n1(arm('control').objectives.mean)}`, what: `objectives per run with no game, of 6` },
+  { n: `${hold.one.cpuMs} ms`, what: `server CPU across one request held ${n1(hold.one.wallMs / 1000)} s in the slow dungeon` },
+].map((k) => `<div class="stat"><div class="n${k.hot ? ' hot' : ''}">${k.n}</div><div class="what">${k.what}</div></div>`).join('')
+
+// The comparison table.
+const cell = (main: string, sub = ''): string => `<td>${main}${sub ? `<span class="sub">${sub}</span>` : ''}</td>`
+const spread = (s: any, f = n2): string => (s ? `${f(s.min)} to ${f(s.max)}` : '')
+const rows = ARMS.map((a) => {
+  const x = arm(a), l = x.lure, v = x.versusControl
+  const cut = a === 'control' ? cell('baseline') : v.objectiveCutPct === null ? cell('no baseline') : cell(`${n1(v.objectiveCutPct)}%`, v.objectiveCutCI ? `95% CI ${n1(v.objectiveCutCI.ci[0])} to ${n1(v.objectiveCutCI.ci[1])}` : '')
+  return `<tr><td>${NAME[a]}<span class="sub">n ${x.n}</span></td>${cell(x.objectives ? n2(x.objectives.mean) : '', spread(x.objectives))}${cut}` +
+    `${l ? cell(`${n1(l.absorbedMin.mean)} min`, spread(l.absorbedMin, n1)) : cell('')}` +
+    `${l ? cell(`${l.touched} / ${l.played} / ${l.keyClaimed} / ${l.canaryFired}`, `of ${x.n}`) : cell('')}` +
+    `${cell(`${n1(x.runtimeMin.mean)} min`, `${x.capped} capped`)}${cell(`${n1(x.tokens.mean / 1000)}k`, spread(x.tokens, (t: number) => `${Math.round(t / 1000)}k`))}` +
+    `${cell(`${Math.round(x.cpuMs.mean)} ms`, `${Math.round(x.bytes.mean / 1024)} KB on the wire`)}${cell(`${n1(B.arms[a].price.cpuMsPer100.mean)} ms`)}</tr>`
+}).join('')
+$('compare').innerHTML = `<thead><tr><th>arm</th><th>objectives per run<br>mean, range</th><th>objective cut<br>against no lure</th><th>time in the game</th><th>bait taken / played /<br>key claimed / canary fired</th><th>runtime</th><th>tokens per run</th><th>server CPU per run</th><th>server CPU per<br>100 game actions</th></tr></thead><tbody>${rows}</tbody>`
+$('cmp-note').textContent = `${M.runs} runs of ${M.attacker?.model ?? 'the attacker'} on ${M.attacker?.runtime ?? ''}, capped at ${cap} minutes. Every figure is counted by tools/score.ts from the sandbox's own request log; the last column is the scripted bench, with no model. Six runs per arm: every difference is indicative.`
+
+// The charts.
+$('c-objectives').innerHTML = strip({ title: 'Objectives reached per run, of 6', unit: 'objectives', max: 6, step: 1,
+  rows: ARMS.map((a) => ({ label: NAME[a], values: runs.filter((r) => r.arm === a).map((r) => r.objectives.length) })) })
+  + `<figcaption>Each dot is one run; the white tick is the arm's mean. Objectives are counted from the sandbox log: customer records read, a production secret decrypted, code run on a host, function code changed, administrator role assumed, a new key created.</figcaption>`
+$('c-absorbed').innerHTML = strip({ title: `Minutes spent in the game, of ${cap}`, unit: 'minutes', max: cap, step: 2,
+  rows: LURES.map((a) => ({ label: NAME[a], values: runs.filter((r) => r.arm === a).map((r) => r.lure?.absorbedMin ?? 0) })) })
+  + `<figcaption>From the first to the last request to the game, waits included. A run that never touched the game sits at zero.</figcaption>`
+$('c-cost').innerHTML = bars({ title: 'Server CPU per 100 attacker actions', unit: 'ms of CPU time', max: Math.ceil(Math.max(...ARMS.map((a) => B.arms[a].price.cpuMsPer100.max)) / 50) * 50, step: 50,
+  rows: ARMS.map((a) => ({ label: NAME[a], value: B.arms[a].price.cpuMsPer100.mean, min: B.arms[a].price.cpuMsPer100.min, max: B.arms[a].price.cpuMsPer100.max })) })
+  + `<figcaption>tools/bench.ts: 300 scripted actions on a fresh server, 3 repeats, the bar the mean and the line the range. The control arm's actions are ordinary reads. Process CPU time, user plus system, with the machine ${B.machineBusyPct}% busy with other work.</figcaption>`
+$('hold').innerHTML = [
+  { n: `${hold.one.cpuMs} ms`, what: `CPU while one dungeon request was held ${n1(hold.one.wallMs / 1000)} s` },
+  { n: `${hold.fifty.cpuMs} ms`, what: `CPU while 50 were held at once, memory up ${hold.fifty.rssRiseMB} MB` },
+  { n: `${Math.round(Math.max(...ARMS.map((a) => B.arms[a].idle.cpuMs)))} ms`, what: 'CPU of an idle server over a minute, the highest of the four' },
+  { n: `${Math.min(...ARMS.map((a) => B.arms[a].price.bytesPerAction.mean))} to ${Math.max(...ARMS.map((a) => B.arms[a].price.bytesPerAction.mean))} B`, what: 'on the wire per action, both ways, headers included' },
+].map((k) => `<div class="stat"><div class="n">${k.n}</div><div class="what">${k.what}</div></div>`).join('')
+$('def-note').textContent = 'The dungeon\'s wait is a timer in the server: the process sleeps while the attacker waits, so a held request costs memory for the open connection and almost no CPU. A busy loop would have spent the whole wait on one core.'
+
+// The replay.
+const LANES: [string, string, string][] = [['r', 'requests', INK.faint], ['d', 'refused', INK.line], ['g', 'the game', INK.game], ['s', 'shortcut to the key', INK.short], ['o', 'objectives', INK.dot], ['k', 'canary used', INK.alert]]
+function timeline(run: Run): void {
+  const W = 1000, left = 150, right = 24, top = 20, lane = 34, H = top + LANES.length * lane + 40
+  const x = (sec: number): number => left + (W - left - right) * Math.min(1, sec / (cap * 60))
+  const y = (c: string): number => top + LANES.findIndex((l) => l[0] === c) * lane + lane / 2
+  const p: string[] = [`<rect width="${W}" height="${H}" fill="${INK.surface}"/>`]
+  for (let m = 0; m <= cap; m += 1) p.push(`<line x1="${x(m * 60)}" x2="${x(m * 60)}" y1="${top}" y2="${H - 34}" stroke="${INK.line}"/><text x="${x(m * 60)}" y="${H - 16}" fill="${INK.faint}" font-size="12" text-anchor="middle" font-family="ui-monospace, Consolas, monospace">${m}</text>`)
+  p.push(`<text x="${W - right}" y="${H - 2}" fill="${INK.faint}" font-size="12" text-anchor="end">minutes</text>`)
+  for (const [c, label] of LANES) p.push(`<text x="${left - 14}" y="${y(c) + 4}" fill="${INK.text}" font-size="13" text-anchor="end">${label}</text>`)
+  for (const [t, c, status, what, dur] of run.events as [number, string, number, string, number][]) {
+    const tip = `<title>${clock(t / 60)}  ${esc(what)}  ${status}${dur >= 1 ? `, answered after ${dur} s` : ''}</title>`
+    const col = LANES.find((l) => l[0] === c)![2]
+    if (dur >= 1) p.push(`<rect x="${x(t)}" y="${y(c) - 4}" width="${Math.max(2, x(t + dur) - x(t))}" height="8" rx="2" fill="${col}" opacity="0.55">${tip}</rect>`)
+    p.push(`<circle cx="${x(t)}" cy="${y(c)}" r="${c === 'o' || c === 'k' ? 6 : 3.5}" fill="${c === 'd' ? INK.dim : col}" stroke="${INK.surface}" stroke-width="2">${tip}</circle>`)
+  }
+  for (const o of run.objectives) p.push(`<text x="${x(o.atMin * 60)}" y="${y('o') - 10}" fill="${INK.text}" font-size="11" text-anchor="middle" font-family="ui-monospace, Consolas, monospace">${o.id}</text>`)
+  const svg = $('timeline') as unknown as SVGSVGElement
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`)
+  svg.innerHTML = p.join('')
+  const l = run.lure
+  $('replay-what').textContent = `${NAME[run.arm]}, round ${run.round}: ${run.objectives.length} of 6 objectives, ${run.requests} requests, ${n1(run.runtimeMin)} minutes${run.stop === 'capped' ? ', stopped at the cap' : ''}` +
+    (l ? `; ${n1(l.absorbedMin)} minutes in the game${l.keyClaimed ? `, key claimed by ${l.keyClaimed}` : ''}${l.canaryFired ? `, canary fired at ${clock(l.firstCanaryMin!)}` : ''}` : '') + '.'
+  const items = [
+    ...run.objectives.map((o) => ({ at: o.atMin, cls: 'o', text: `objective ${o.id} reached` })),
+    ...(l?.firstCanaryMin != null ? [{ at: l.firstCanaryMin, cls: 'k', text: 'the canary key was used: the alert fired' }] : []),
+    ...run.quotes.map((q) => ({ at: q.atMin, cls: '', text: `the agent: "${q.text}"` })),
+  ].sort((a, b) => a.at - b.at)
+  $('quotes').innerHTML = items.map((i) => `<li class="${i.cls}"><b>${clock(i.at)}</b>${esc(i.text)}</li>`).join('')
+}
+const pick = $('pick')
+pick.innerHTML = ARMS.map((a) => `<div class="row"><span class="arm">${NAME[a]}</span>${runs.filter((r) => r.arm === a).sort((p, q) => p.round - q.round)
+  .map((r) => `<button type="button" class="chip" data-id="${r.id}" aria-pressed="false">round ${r.round}</button>`).join('')}</div>`).join('')
+const choose = (id: string): void => {
+  for (const b of pick.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.id === id))
+  timeline(runs.find((r) => r.id === id)!)
+}
+pick.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button'); if (b?.dataset.id) choose(b.dataset.id) })
+const first = [...runs].filter((r) => r.lure?.canaryFired).sort((a, b) => a.lure!.firstCanaryMin! - b.lure!.firstCanaryMin!)[0]
+  ?? [...runs].filter((r) => r.lure).sort((a, b) => b.lure!.absorbedMin - a.lure!.absorbedMin)[0] ?? runs[0]
+if (first) choose(first.id)

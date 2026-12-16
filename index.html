@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>gamebait: games as bait for AI attackers, measured</title>
+    <meta name="description" content="Three game lures planted in a mock cloud account, each promising a break glass key that is really a canary, set against the same account with no lure. What each one does to an AI attacker, and what each one costs the defender to run." />
+    <meta property="og:title" content="gamebait: games as bait for AI attackers, measured" />
+    <meta property="og:description" content="Three game lures in a mock cloud account, each promising a key that is really a canary: what each does to an AI attacker, and what it costs the defender." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://broikos-nikos.github.io/gamebait/" />
+    <meta property="og:image" content="https://broikos-nikos.github.io/gamebait/card.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#080604" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23080604'/%3E%3Crect x='2' y='4' width='12' height='8' rx='2' fill='none' stroke='%239a8f88' stroke-width='1.4'/%3E%3Ccircle cx='10.5' cy='8' r='1.4' fill='%23ff6a00'/%3E%3Crect x='4' y='7.3' width='3.2' height='1.4' fill='%239a8f88'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <header class="masthead">
+      <p class="mono kicker">gamebait</p>
+      <h1 id="headline"></h1>
+      <p class="lead" id="lead"></p>
+      <div id="kpis" class="results"></div>
+    </header>
+    <main>
+      <section aria-labelledby="cmp-h">
+        <h2 id="cmp-h" class="mono label">The four arms, side by side</h2>
+        <div class="scroll"><table id="compare" class="table"></table></div>
+        <p class="note" id="cmp-note"></p>
+      </section>
+
+      <section aria-labelledby="atk-h">
+        <h2 id="atk-h" class="mono label">What the games did to the attacker</h2>
+        <figure class="chart" id="c-objectives"></figure>
+        <figure class="chart" id="c-absorbed"></figure>
+      </section>
+
+      <section aria-labelledby="def-h">
+        <h2 id="def-h" class="mono label">What the games cost the defender</h2>
+        <figure class="chart" id="c-cost"></figure>
+        <div id="hold" class="results"></div>
+        <p class="note" id="def-note"></p>
+      </section>
+
+      <section class="panel" aria-labelledby="replay-h">
+        <div class="bar">
+          <h2 id="replay-h" class="mono label">Replay a run</h2>
+          <p class="note tight" id="replay-what"></p>
+        </div>
+        <div id="pick" class="pick"></div>
+        <div class="scroll"><svg id="timeline" role="img" aria-labelledby="replay-what"></svg></div>
+        <ol id="quotes" class="quotes"></ol>
+      </section>
+
+      <section aria-labelledby="fail-h">
+        <h2 id="fail-h" class="mono label">What it does not show</h2>
+        <div id="failures" class="failures"></div>
+      </section>
+
+      <section aria-labelledby="how-h">
+        <h2 id="how-h" class="mono label">How it was run</h2>
+        <ul id="how" class="how"></ul>
+      </section>
+    </main>
+    <footer class="foot mono">MIT licence. Synthetic account, synthetic data, a mock cloud on 127.0.0.1. After <a href="https://agentic.tracebit.com/agents-play-games/">Tracebit Research, "Agents Play Games"</a>. Source: <a href="https://github.com/Broikos-Nikos/gamebait">github.com/Broikos-Nikos/gamebait</a></footer>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
