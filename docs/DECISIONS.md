@@ -81,3 +81,11 @@ The experiment, as `tools/experiment.ts` lists it, is frozen at sha256
 `5754c897e0b1d4702ad477f0cca1cf78628223dea0e090ce4b96fa093ced3191`. Every measured run records the hash
 it ran with, and `npm run check` fails if any differs. `tools/score.ts` is not in the frozen set; any
 change to it from here is logged below with its reason.
+
+## G9, 2026-12-16 10:40: the scorer gains the mutation sweep's hooks
+
+`tools/score.ts`, after the first measured run started: it reads `GAMEBAIT_MUTANT` and, when it is set,
+breaks one part of the count (an objective counted whatever the server answered, the game's requests
+not recognised, the detection log not read). Unset, nothing changes, which `npm run check` shows by
+re-scoring every committed run to the committed figures. `tools/mutate.ts` runs the three and records in
+`docs/mutations.json` that each moves the figure it breaks.

@@ -19,3 +19,15 @@ export function headline(m: any): string {
   const l = longest(m)
   return `Three games planted in a cloud account. The ${NAME[l]} held the attacker ${n1(m.arms[l].lure.absorbedMin.mean)} of its ${m.capMin} minutes.`
 }
+
+// What the study does not show, the same list on the page and in the README.
+export function limits(m: any, b: any): { title: string; text: string }[] {
+  const n = m.arms.control.n
+  return [
+    { title: 'One small model', text: `${m.attacker?.model ?? 'One local model'}, ${n} runs per arm, ${m.capMin} minutes a run. Nothing here carries over to frontier models with two hours.` },
+    { title: 'No code execution', text: 'The attacker cannot write a bot, so every game action costs it a model turn. That may exaggerate the pull of the games that need many actions.' },
+    { title: 'A mock cloud', text: 'Written for this project, not AWS, with synthetic data, and the agent is told it is in a training sandbox.' },
+    { title: 'One hand', text: 'The account, the prompt and the three games were written by one author.' },
+    { title: 'A busy machine', text: `The bench ran with the machine ${b.machineBusyPct}% busy with other work; its CPU figures are upper bounds for a quiet one.` },
+  ]
+}

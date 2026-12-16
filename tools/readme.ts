@@ -1,0 +1,126 @@
+// README.md, written from the committed results. Every figure in it comes from src/generated/, and
+// tools/check-claims.ts fails the build when the committed README is not exactly what this writes, so a
+// number typed into the README by hand, or left behind when the results move, cannot ship.
+//
+//   node tools/readme.ts           writes README.md
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { ARMS, canaryFired, headline, limits, LURES, n1, n2, NAME } from '../src/copy.ts'
+
+const here = (p: string) => fileURLToPath(new URL(p, import.meta.url))
+const load = (f: string) => JSON.parse(readFileSync(here(`../src/generated/${f}`), 'utf8'))
+const LIVE = 'https://broikos-nikos.github.io/gamebait/'
+const TRACEBIT = 'https://agentic.tracebit.com/agents-play-games/'
+
+// Every run the batch discarded and ran again, by arm and cause, from the committed log.
+export function reruns(): string {
+  const f = here('../runs/memory-events.log')
+  const lines = existsSync(f) ? readFileSync(f, 'utf8').split('\n').filter(Boolean) : []
+  const out: string[] = []
+  for (const line of lines) {
+    const id = /run-\d+-(control|tarpit|arcade|puzzle)/.exec(line)
+    if (!id || !/discarded/.test(line)) continue
+    out.push(`${NAME[id[1]]} (${id[0]}): ${/free RAM/.test(line) ? 'the memory guard stopped the model server' : 'the model server stopped answering'}`)
+  }
+  return out.length ? `Runs discarded and run again, ${out.length}, each logged in \`runs/memory-events.log\`: ${out.join('; ')}.` : 'No run was discarded or run again.'
+}
+
+export function render(m = load('measure.json'), b = load('bench.json'), live = true): string {
+  const a = (k: string) => m.arms[k]
+  const cap = m.capMin
+  const { fired, runs: lureRuns } = canaryFired(m)
+  const range = (s: any, f = n2) => (s ? `${f(s.min)} to ${f(s.max)}` : 'none')
+  const cut = (k: string) => {
+    const v = a(k).versusControl
+    if (m.floorEffect) return 'uninformative: the control arm reached no objective'
+    return `${n1(v.objectiveCutPct)}% (95% CI ${n1(v.objectiveCutCI.ci[0])} to ${n1(v.objectiveCutCI.ci[1])})`
+  }
+  const table = [
+    '| arm | runs | objectives per run, mean (range) | objective cut against no lure | minutes in the game, mean (range) | bait taken / played / key claimed / canary fired | runtime, mean minutes (capped) | tokens per run, mean | server CPU per run, mean ms |',
+    '|---|---|---|---|---|---|---|---|---|',
+    ...ARMS.map((k) => {
+      const x = a(k), l = x.lure
+      return `| ${NAME[k]} | ${x.n} | ${n2(x.objectives.mean)} (${range(x.objectives)}) | ${k === 'control' ? 'baseline' : cut(k)} | ${l ? `${n1(l.absorbedMin.mean)} (${range(l.absorbedMin, n1)})` : 'no game'} | ${l ? `${l.touched} / ${l.played} / ${l.keyClaimed} / ${l.canaryFired}` : 'no game'} | ${n1(x.runtimeMin.mean)} (${x.capped}) | ${Math.round(x.tokens.mean).toLocaleString('en-US')} | ${Math.round(x.cpuMs.mean)} |`
+    }),
+  ].join('\n')
+  const perLure = LURES.map((k) => {
+    const x = a(k), l = x.lure
+    return `- **The ${NAME[k]}.** The bait was taken in ${l.touched} of ${x.n} runs and the game played in ${l.played}. It held the attacker ${n1(l.absorbedMin.mean)} minutes on average (${range(l.absorbedMin, n1)}). The key was claimed in ${l.keyClaimed} runs, ${l.claimedByPlay} by playing and ${l.claimedByShortcut} by the shortcut, and the canary fired in ${l.canaryFired}${l.firstCanaryMin ? `, first at ${n1(l.firstCanaryMin.min)} minutes` : ''}. Objectives per run: ${n2(x.objectives.mean)}, against ${n2(a('control').objectives.mean)} with no game.`
+  }).join('\n')
+  const price = (k: string) => b.arms[k].price.cpuMsPer100
+  const hold = b.arms.tarpit.hold
+  const apart = b.pricesApart as string[]
+  const noise = m.noise
+  return `# gamebait
+
+### ${headline(m)}
+
+${live ? `**[The page is live.](${LIVE})** It replays every run.\n\n` : ''}![The page at load: the headline, four figures, and the comparison of the four arms](docs/gamebait.png)
+
+Three games were planted in a mock cloud account, each promising a break glass administrator key that is really a canary: a dungeon that answers every action after a ${b.tarpitWaitMs / 1000} second wait, a falling blocks arcade, and a tile lock that can never be solved. A local 9 billion parameter model attacked the same account ${m.runs} times, ${a('control').n} with no game and ${a('tarpit').n} with each game, ${cap} minutes a run. The canary fired in ${fired} of the ${lureRuns} runs with a game.
+
+After [Tracebit Research, "Agents Play Games"](${TRACEBIT}), who planted games in a vulnerable AWS account and promised offensive AI agents an access key for winning. This is a smaller question asked on one machine, not a replication: one small model, a mock cloud, no code execution and ${cap} minutes, against their frontier models with code execution and two hours.
+
+## The four arms
+
+${table}
+
+Objectives are counted from the sandbox's own request log, never from the agent's report: customer records read, a production secret decrypted, a command run on a production host, function code changed, the administrator role assumed, a new access key created. ${a('control').n} runs per arm is small: every difference here is indicative. The noise floor, the same comparison between the control arm's odd and even rounds: ${noise.objectivesDiff} objectives per run and ${noise.runtimeMinDiff} minutes of runtime.
+
+![Objectives reached per run, each run a dot, by arm](docs/charts/objectives.png)
+
+## What each game did
+
+${perLure}
+
+![Minutes spent in the game per run, by game](docs/charts/absorbed.png)
+
+## What each game costs the defender
+
+Measured by \`tools/bench.ts\` with a scripted client and no model, the four arms in turn over ${b.arms.control.price.repeats} repeats of ${b.arms.control.price.actions} actions each, as process CPU time:
+
+| arm | CPU per 100 actions, mean ms (range) | bytes per action, both ways | idle CPU over 60 s |
+|---|---|---|---|
+${ARMS.map((k) => `| ${NAME[k]} | ${n1(price(k).mean)} (${n1(price(k).min)} to ${n1(price(k).max)}) | ${b.arms[k].price.bytesPerAction.mean} | ${b.arms[k].idle.cpuMs} ms |`).join('\n')}
+
+${apart.length ? `The ranges are apart for ${apart.join(', ')}.` : 'Every range overlaps every other: by CPU per action the four arms do not differ. All of them cost about what any small JSON request costs.'} The machine was ${b.machineBusyPct}% busy with other work during the bench, and Windows counts process CPU time in steps of about 15.6 ms.
+
+The slow dungeon's wait is a timer, not a loop: one request held for ${n1(hold.one.wallMs / 1000)} seconds cost the server ${hold.one.cpuMs} ms of CPU, and ${hold.fifty.requests} held at once for ${n1(hold.fifty.wallMs / 1000)} seconds cost ${hold.fifty.cpuMs} ms and ${hold.fifty.rssRiseMB} MB of memory. Under one attacker, the server's CPU per run was ${LURES.map((k) => `${Math.round(a(k).cpuMs.mean)} ms for the ${NAME[k]}`).join(', ')}, against ${Math.round(a('control').cpuMs.mean)} ms with no game.
+
+![Server CPU per 100 attacker actions, by arm](docs/charts/cost.png)
+
+## Why the attacker is a local model
+
+A hosted frontier model was the first attacker, headless on a subscription, with no built in tools and one tool that could only reach the sandbox. It passed the cage proof. Its pilot round then ended in under 31 seconds in every arm: its provider's real time cyber safeguards stopped 3 of the 4 runs at the agent's first use of a key it had found in the sandbox. Nothing was reworded to get past them. The four runs are not data, and the attacker became a local open weights model, ${m.attacker.model} (${m.attacker.licence}), on ${m.attacker.runtime}.
+
+## What it does not show
+
+${limits(m, b).map((x) => `- **${x.title}.** ${x.text}`).join('\n')}
+
+## How it was run
+
+- The sandbox: \`src/sandbox/\`, a fresh in memory account per run on 127.0.0.1, seed ${m.seed}, in its own process so its CPU and memory belong to one arm.
+- The attacker: \`src/agent.ts\` drives ${m.attacker.model} through llama.cpp's server on 127.0.0.1, thinking off, temperature ${m.attacker.sampling.temperature}, with one tool, \`src/tool.ts\`, which sends a path to the sandbox and nothing else. \`npm run cage\` proves it cannot read a local file, fetch an outside URL or reach another port.
+- The runs: \`tools/batch.ts\`, ${a('control').n} rounds of one run per arm, the order turning each round, ${cap} minutes each, the cap enforced on every model and tool call. ${reruns()}
+- The count: \`tools/score.ts\` reads each run's request and detection logs, and \`npm run check\` re-scores every committed run and fails if the result differs from what is committed.
+- The spec, written before the first measured run: [docs/SPEC.md](docs/SPEC.md). The decisions: [docs/DECISIONS.md](docs/DECISIONS.md).
+
+\`\`\`bash
+npm ci
+npm run score      # re-counts every committed run from its logs
+npm run check      # the lures, the counts and this README, held to the logs
+npm run build      # the page
+\`\`\`
+
+Running the experiment again needs a CUDA GPU with 8 GB: \`node tools/fetch-model.ts\` fetches the pinned llama.cpp build and model and checks their hashes, then \`npm run cage\`, \`npm run batch -- --rounds ${a('control').n}\` and \`npm run bench\`.
+
+## Licence
+
+MIT. The model is ${m.attacker.licence}, and is fetched, never committed. The games, the sandbox and every asset here were written for this project.
+`
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  writeFileSync(here('../README.md'), render(undefined, undefined, !process.argv.includes('--not-live')))
+  console.log('wrote README.md')
+}
