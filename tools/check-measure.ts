@@ -15,7 +15,7 @@ import { score } from './score.ts'
 
 const here = (p: string) => fileURLToPath(new URL(p, import.meta.url))
 /** the hash of tools/experiment.ts's files when the measured runs began, recorded in docs/DECISIONS.md */
-const FROZEN = '5754c897e0b1d4702ad477f0cca1cf78628223dea0e090ce4b96fa093ced3191'
+const FROZEN = '29021d9036b849a0966850a34236b0abf2b3a1be8943528977a752988286d9c3'
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const fail: string[] = []
   const now = experimentHash()

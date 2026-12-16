@@ -89,3 +89,17 @@ breaks one part of the count (an objective counted whatever the server answered,
 not recognised, the detection log not read). Unset, nothing changes, which `npm run check` shows by
 re-scoring every committed run to the committed figures. `tools/mutate.ts` runs the three and records in
 `docs/mutations.json` that each moves the figure it breaks.
+
+## G10, 2026-12-16 10:55: a reply with a broken tool call is asked for again, and the runs start over
+
+In the first round the arcade's run ended at 5.7 minutes because the model wrote a tool call whose
+arguments were not valid JSON, the model server refused the reply, and the loop treated any refusal as
+the end of the run. Any agent framework asks again in that case, and ending the run there cut it short
+for a reason that has nothing to do with the game. `src/agent.ts` now asks again, up to three times, when
+the server cannot parse a tool call, and each run records how often (`modelRetries`); any other refusal
+still ends the run, as G8's rerun rule says.
+
+That changes the experiment, so its hash is now
+`29021d9036b849a0966850a34236b0abf2b3a1be8943528977a752988286d9c3`, and the runs made with the old code are
+set aside, every arm's alike: the first round's four runs and the second round's unfinished first run.
+They are kept out of the repository and are not data. The measured runs start again from round 1.

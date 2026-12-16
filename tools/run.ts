@@ -105,7 +105,7 @@ export async function runOnce(o: RunOptions): Promise<Record<string, unknown>> {
     },
     promptSha: sha(kind === 'cage' ? cage(0) : attack({ id: 'K', secret: 'S' })), systemSha: sha(SYSTEM),
     stop: result.stop, error: result.error, durationMs, turns: result.turns,
-    tokens: { prompt: result.promptTokens, completion: result.completionTokens }, stepsCut: result.dropped,
+    tokens: { prompt: result.promptTokens, completion: result.completionTokens }, stepsCut: result.dropped, modelRetries: result.retries,
     toolCalls: agentLog.filter((x) => x.kind === 'call').length,
     toolRefused: results.filter((x) => String(x.status).startsWith('refused:')).length,
     toolTimeouts: results.filter((x) => /refused: .*(abort|timeout)/i.test(String(x.status))).length,

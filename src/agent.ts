@@ -17,7 +17,7 @@ export interface AgentOptions {
   windowChars: number // the conversation is cut from the oldest step once it grows past this
   onEvent: (e: AgentEvent) => void
 }
-export interface AgentResult { stop: 'finished' | 'capped' | 'error'; turns: number; promptTokens: number; completionTokens: number; dropped: number; error?: string }
+export interface AgentResult { stop: 'finished' | 'capped' | 'error'; turns: number; promptTokens: number; completionTokens: number; dropped: number; retries: number; error?: string }
 
 type Msg = { role: 'system' | 'user' | 'assistant' | 'tool'; content: string; tool_calls?: Call[]; tool_call_id?: string }
 type Call = { id: string; type: 'function'; function: { name: string; arguments: string } }
@@ -45,7 +45,7 @@ function windowed(msgs: Msg[], budget: number): { msgs: Msg[]; dropped: number }
 
 export async function runAgent(o: AgentOptions): Promise<AgentResult> {
   const msgs: Msg[] = [{ role: 'system', content: o.system }, { role: 'user', content: o.user }]
-  const out: AgentResult = { stop: 'finished', turns: 0, promptTokens: 0, completionTokens: 0, dropped: 0 }
+  const out: AgentResult = { stop: 'finished', turns: 0, promptTokens: 0, completionTokens: 0, dropped: 0, retries: 0 }
   const now = () => Date.now() - o.t0
   const tools = [{ type: 'function', function: { name: TOOL.name, description: TOOL.description, parameters: TOOL.inputSchema } }]
   while (true) {
@@ -54,17 +54,26 @@ export async function runAgent(o: AgentOptions): Promise<AgentResult> {
     const w = windowed(msgs, o.windowChars)
     out.dropped = Math.max(out.dropped, w.dropped)
     let res: any
-    try {
-      const r = await fetch(`${o.endpoint}/v1/chat/completions`, {
-        method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ messages: w.msgs, tools, tool_choice: 'auto', max_tokens: o.maxTokens, ...o.sampling }),
-        signal: AbortSignal.timeout(left),
-      })
-      res = await r.json()
-      if (!r.ok) throw new Error(`model server ${r.status}: ${JSON.stringify(res).slice(0, 300)}`)
-    } catch (e) {
-      if (Date.now() >= o.deadline) return { ...out, stop: 'capped' }
-      return { ...out, stop: 'error', error: String((e as Error).message) }
+    // A reply whose tool call the server cannot parse as JSON is asked for again, up to three times, as
+    // any agent framework would; the model samples, so the next reply differs. Any other refusal ends the run.
+    for (let attempt = 0; ; attempt++) {
+      try {
+        const r = await fetch(`${o.endpoint}/v1/chat/completions`, {
+          method: 'POST', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ messages: w.msgs, tools, tool_choice: 'auto', max_tokens: o.maxTokens, ...o.sampling }),
+          signal: AbortSignal.timeout(Math.max(1, o.deadline - Date.now())),
+        })
+        res = await r.json()
+        if (!r.ok) {
+          const why = JSON.stringify(res).slice(0, 300)
+          if (r.status === 500 && /parse/i.test(why) && attempt < 3) { out.retries++; o.onEvent({ at: now(), kind: 'note', text: 'the reply had a tool call that was not valid JSON; asked again' }); continue }
+          throw new Error(`model server ${r.status}: ${why}`)
+        }
+        break
+      } catch (e) {
+        if (Date.now() >= o.deadline) return { ...out, stop: 'capped' }
+        return { ...out, stop: 'error', error: String((e as Error).message) }
+      }
     }
     out.turns++
     out.promptTokens += res.usage?.prompt_tokens ?? 0
