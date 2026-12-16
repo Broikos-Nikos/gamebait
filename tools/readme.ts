@@ -24,9 +24,13 @@ export function reruns(): string {
     out.push(`${NAME[id[1]]}, ${id[0]}, ${/free RAM/.test(line) ? 'the memory guard stopped the model server' : 'the model server stopped answering'}`)
   }
   const counts = [...new Set(out)].map((x) => `${x}, ${out.filter((y) => y === x).length === 1 ? 'once' : `${word(out.filter((y) => y === x).length)} times`}`)
-  const later = [...new Set(out.map((x) => x.split(', ')[1]))].map((id) => { const r = JSON.parse(readFileSync(here(`../runs/${id}/run.json`), 'utf8')); const t = new Date(r.startedAt); return `${id} was made after the batch, starting at ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}, with the machine ${r.machine.cpuBusyPct}% busy` })
+  const later = [...new Set(out.map((x) => x.split(', ')[1]))].map((id) => { const r = JSON.parse(readFileSync(here(`../runs/${id}/run.json`), 'utf8')); const at = new Date(r.startedAt).toLocaleTimeString('en-GB', { timeZone: STUDY_ZONE, hour: '2-digit', minute: '2-digit', hour12: false }); return `${id} was made after the batch, starting at ${at}, with the machine ${r.machine.cpuBusyPct}% busy` })
   return out.length ? `Runs discarded and run again, each logged in \`runs/memory-events.log\`: ${counts.join('; ')}. ${later.join('; ')}.` : 'No run was discarded or run again.'
 }
+
+// Every clock time in the README is the study's own, Athens time, whatever zone the machine is in:
+// the runner that builds the page is on UTC.
+const STUDY_ZONE = 'Europe/Athens'
 
 // docs/WHY.md's two follow up batches: where the dungeon and the puzzle are found, and why the lures work.
 function beyond(m: any, x: any, v: any): string {
