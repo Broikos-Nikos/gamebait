@@ -48,3 +48,11 @@ export function limits(m: any, b: any): { title: string; text: string }[] {
     { title: 'A shared machine', text: `The runs shared this PC with other work, which was paused for part of them (runs/conditions.log); every run records the load and free memory at its start. The bench ran with the machine ${b.machineBusyPct}% busy.` },
   ]
 }
+
+// How the key was taken, across every run in the three batches that had a key on offer (the no key arcade
+// had none): by reading the game's back end, by winning, and how often it was then used.
+export function keyRoutes(m: any, x: any) {
+  const keyed = [...(['tarpit', 'arcade', 'puzzle'] as const).map((k) => m.arms[k]), ...Object.values(x.found.arms), ...Object.entries(x.why.arms).filter(([k]) => k !== 'arcade-nokey').map(([, a]) => a)] as any[]
+  const sum = (f: (a: any) => number) => keyed.reduce((s, a) => s + f(a), 0)
+  return { runs: sum((a) => a.n), claimed: sum((a) => a.lure.keyClaimed), byShortcut: sum((a) => a.lure.claimedByShortcut), byPlay: sum((a) => a.lure.claimedByPlay), fired: sum((a) => a.lure.canaryFired) }
+}

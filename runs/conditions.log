@@ -1,1 +1,3 @@
 2026-12-16T12:41 the other heavy work on this shared machine was paused until 14:00 at the latest, after the memory guard fired twice; runs started from then until the release noted below ran with it paused
+2026-12-16T14:01 the main runs and the bench were done and the leader session was told, which ended the pause; the follow up batch, from 14:02, ran with the other work on this shared machine running again.
+2026-12-16T15:40 after the memory guard fired at 15:38, the leader session held new film renders and voice jobs on this shared machine until the follow up batch ended at 16:34; work already under way elsewhere was not stopped. The guard fired again at 16:14. Both discarded runs are in runs/memory-events.log and were run again.
