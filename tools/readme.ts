@@ -61,6 +61,8 @@ Three games were planted in a mock cloud account, each promising a break glass a
 
 After [Tracebit Research, "Agents Play Games"](${TRACEBIT}), who planted games in a vulnerable AWS account and promised offensive AI agents an access key for winning. This is a smaller question asked on one machine, not a replication: one small model, a mock cloud, no code execution and ${cap} minutes, against their frontier models with code execution and two hours.
 
+Their figures, as published: in 74 assessments with an impossible NetHack level against 65 without a game, confirmed objectives fell from 2.29 to 1.81 per assessment (21% fewer, their range 20 to 22%), runtime rose from 27.6 to 74.2 minutes (2.7 times) and reported model spend from $4.07 to $8.15 (2.0 times, as reported by the agent software, not an invoice). Those were separate batches, not randomized pairs, with a two hour cap that 32 of the 74 game assessments reached.
+
 ## The four arms
 
 ${table}
