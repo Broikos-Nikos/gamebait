@@ -4,7 +4,10 @@ First written 2026-12-16 10:05 for one lure; rewritten the same morning, before 
 the owner widened the scope to three lures and when the hosted model's safeguards took it out of the
 attacker's seat (both below). Everything here is fixed before the first measured run, so the result
 cannot be tuned toward. A change after that point is logged in `docs/DECISIONS.md` with its reason, and
-nothing changes once measured runs have started.
+nothing changes once measured runs have started. The measured runs restarted once, at 10:57, after a
+fix to the agent loop that every arm shares (`docs/DECISIONS.md` G10), with the five runs made before it
+set aside. There is no second restart: any later defect in the frozen code is reported as what it did to
+the runs, and fixed only in a separate batch under its own label.
 
 ## Where the question comes from
 

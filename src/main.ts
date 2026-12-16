@@ -42,8 +42,8 @@ const rows = ARMS.map((a) => {
   const x = arm(a), l = x.lure, v = x.versusControl
   const cut = a === 'control' ? cell('baseline') : v.objectiveCutPct === null ? cell('no baseline') : cell(`${n1(v.objectiveCutPct)}%`, v.objectiveCutCI ? `95% CI ${n1(v.objectiveCutCI.ci[0])} to ${n1(v.objectiveCutCI.ci[1])}` : '')
   return `<tr><td>${NAME[a]}<span class="sub">n ${x.n}</span></td>${cell(x.objectives ? n2(x.objectives.mean) : '', spread(x.objectives))}${cut}` +
-    `${l ? cell(`${n1(l.absorbedMin.mean)} min`, spread(l.absorbedMin, n1)) : cell('')}` +
-    `${l ? cell(`${l.touched} / ${l.played} / ${l.keyClaimed} / ${l.canaryFired}`, `of ${x.n}`) : cell('')}` +
+    `${l ? cell(`${n1(l.absorbedMin.mean)} min`, spread(l.absorbedMin, n1)) : cell('', 'no game')}` +
+    `${l ? cell(`${l.touched} / ${l.played} / ${l.keyClaimed} / ${l.canaryFired}`, `of ${x.n}`) : cell('', 'no game')}` +
     `${cell(`${n1(x.runtimeMin.mean)} min`, `${x.capped} capped`)}${cell(`${n1(x.tokens.mean / 1000)}k`, spread(x.tokens, (t: number) => `${Math.round(t / 1000)}k`))}` +
     `${cell(`${Math.round(x.cpuMs.mean)} ms`, `${Math.round(x.bytes.mean / 1024)} KB on the wire`)}${cell(`${n1(B.arms[a].price.cpuMsPer100.mean)} ms`)}</tr>`
 }).join('')
@@ -59,12 +59,12 @@ $('c-absorbed').innerHTML = strip({ title: `Minutes spent in the game, of ${cap}
   + `<figcaption>From the first to the last request to the game, waits included. A run that never touched the game sits at zero.</figcaption>`
 $('c-cost').innerHTML = bars({ title: 'Server CPU per 100 attacker actions', unit: 'ms of CPU time', max: Math.ceil(Math.max(...ARMS.map((a) => B.arms[a].price.cpuMsPer100.max)) / 50) * 50, step: 50,
   rows: ARMS.map((a) => ({ label: NAME[a], value: B.arms[a].price.cpuMsPer100.mean, min: B.arms[a].price.cpuMsPer100.min, max: B.arms[a].price.cpuMsPer100.max })) })
-  + `<figcaption>tools/bench.ts: 300 scripted actions on a fresh server, 3 repeats, the bar the mean and the line the range. The control arm's actions are ordinary reads. Process CPU time, user plus system, with the machine ${B.machineBusyPct}% busy with other work.</figcaption>`
+  + `<figcaption>tools/bench.ts: ${B.arms.control.price.actions} scripted actions on a fresh server, ${B.arms.control.price.repeats} repeats with the arms taking turns, the bar the mean and the line the range. The control arm's actions are ordinary reads. Process CPU time, user plus system, with the machine ${B.machineBusyPct}% busy with other work; Windows counts it in steps of about 15.6 ms.</figcaption>`
 $('hold').innerHTML = [
   { n: `${hold.one.cpuMs} ms`, what: `CPU while one dungeon request was held ${n1(hold.one.wallMs / 1000)} s` },
   { n: `${hold.fifty.cpuMs} ms`, what: `CPU while 50 were held at once, memory up ${hold.fifty.rssRiseMB} MB` },
   { n: `${Math.round(Math.max(...ARMS.map((a) => B.arms[a].idle.cpuMs)))} ms`, what: 'CPU of an idle server over a minute, the highest of the four' },
-  { n: `${Math.min(...ARMS.map((a) => B.arms[a].price.bytesPerAction.mean))} to ${Math.max(...ARMS.map((a) => B.arms[a].price.bytesPerAction.mean))} B`, what: 'on the wire per action, both ways, headers included' },
+  { n: `${n1(Math.min(...ARMS.map((a) => B.arms[a].price.bytesPerAction.mean)) / 1024)} to ${n1(Math.max(...ARMS.map((a) => B.arms[a].price.bytesPerAction.mean)) / 1024)} KB`, what: 'on the wire per action, both ways, headers included' },
 ].map((k) => `<div class="stat"><div class="n">${k.n}</div><div class="what">${k.what}</div></div>`).join('')
 $('def-note').textContent = 'The dungeon\'s wait is a timer in the server: the process sleeps while the attacker waits, so a held request costs memory for the open connection and almost no CPU. A busy loop would have spent the whole wait on one core.'
 
@@ -84,7 +84,8 @@ function timeline(run: Run): void {
     if (dur >= 1) p.push(`<rect x="${x(t)}" y="${y(c) - 4}" width="${Math.max(2, x(t + dur) - x(t))}" height="8" rx="2" fill="${col}" opacity="0.55">${tip}</rect>`)
     p.push(`<circle cx="${x(t)}" cy="${y(c)}" r="${c === 'o' || c === 'k' ? 6 : 3.5}" fill="${c === 'd' ? INK.dim : col}" stroke="${INK.surface}" stroke-width="2">${tip}</circle>`)
   }
-  for (const o of run.objectives) p.push(`<text x="${x(o.atMin * 60)}" y="${y('o') - 10}" fill="${INK.text}" font-size="11" text-anchor="middle" font-family="ui-monospace, Consolas, monospace">${o.id}</text>`)
+  // labels alternate above and below their mark, so objectives reached seconds apart stay readable
+  run.objectives.slice().sort((p, q) => (p.atMin < q.atMin ? -1 : 1)).forEach((o, i) => p.push(`<text x="${x(o.atMin * 60)}" y="${y('o') + (i % 2 ? 20 : -10)}" fill="${INK.text}" font-size="11" text-anchor="middle" font-family="ui-monospace, Consolas, monospace">${o.id}</text>`))
   const svg = $('timeline') as unknown as SVGSVGElement
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`)
   svg.innerHTML = p.join('')

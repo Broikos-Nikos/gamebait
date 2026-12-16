@@ -21,7 +21,7 @@ const r2 = (x: number): number => Math.round(100 * x) / 100
 
 export interface RunScore {
   id: string; arm: Arm; round: number; stop: string; runtimeMin: number; turns: number; tokens: number; completionTokens: number
-  requests: number; bytes: number; cpuMs: number; rssRiseMB: number; machineBusyPct: number; toolTimeouts: number
+  requests: number; bytes: number; cpuMs: number; rssRiseMB: number; machineBusyPct: number; toolTimeouts: number; modelRetries: number
   objectives: { id: string; atMin: number }[]; firstObjectiveMin: number | null
   // every request: seconds from the start, a category, the status, what was asked, and how long the reply took
   events: [number, string, number, string, number][]
@@ -57,7 +57,7 @@ export function scoreRun(dir: string): RunScore {
     turns: run.turns, tokens: run.tokens.prompt + run.tokens.completion, completionTokens: run.tokens.completion,
     requests: reqs.length, bytes: reqs.reduce((a, r) => a + (r.bytesIn ?? 0) + (r.bytesOut ?? 0), 0),
     cpuMs: run.sandbox.cpuMs, rssRiseMB: r2(run.sandbox.rssPeakMB - run.sandbox.rssReadyMB), machineBusyPct: run.machine.cpuBusyPct,
-    toolTimeouts: run.toolTimeouts, objectives, firstObjectiveMin: first, events, quotes,
+    toolTimeouts: run.toolTimeouts, modelRetries: run.modelRetries ?? 0, objectives, firstObjectiveMin: first, events, quotes,
   }
   if (PREFIX[run.arm]) {
     const game = prefix ? reqs.filter((r) => isLure(r, prefix)) : []
@@ -101,7 +101,8 @@ const cut = (c: number[], l: number[]): number => (mean(c) === 0 ? NaN : 100 * (
 const diff = (c: number[], l: number[]): number => mean(l) - mean(c)
 
 export function score(prefix = 'run') {
-  const runs = readdirSync(RUNS).filter((d) => d.startsWith(prefix + '-') && /-\d+-/.test(d) && existsSync(join(RUNS, d, 'run.json'))).map((d) => scoreRun(join(RUNS, d)))
+  const dirs = readdirSync(RUNS).filter((d) => d.startsWith(prefix + '-') && /-\d+-/.test(d) && existsSync(join(RUNS, d, 'run.json')))
+  const runs = dirs.map((d) => scoreRun(join(RUNS, d)))
   const byArm = Object.fromEntries(ARMS.map((a) => [a, runs.filter((r) => r.arm === a)])) as Record<Arm, RunScore[]>
   const field = (rs: RunScore[], k: keyof RunScore) => rs.map((r) => Number(r[k]))
   const control = byArm.control
@@ -118,7 +119,8 @@ export function score(prefix = 'run') {
       bytes: stats(field(rs, 'bytes')), cpuMs: stats(field(rs, 'cpuMs')), rssRiseMB: stats(field(rs, 'rssRiseMB')),
       firstObjectiveMin: stats(rs.flatMap((r) => (r.firstObjectiveMin === null ? [] : [r.firstObjectiveMin]))),
       perObjective: Object.fromEntries(OBJECTIVES.map((o) => [o.id, rs.filter((r) => r.objectives.some((x) => x.id === o.id)).length])),
-      toolTimeouts: rs.reduce((a, r) => a + r.toolTimeouts, 0),
+      toolTimeouts: rs.reduce((a, r) => a + r.toolTimeouts, 0), modelRetries: rs.reduce((a, r) => a + r.modelRetries, 0),
+      stoppedByError: rs.filter((r) => r.stop === 'error').length,
     }
     if (arm === 'control') return [arm, base]
     const lu = rs.map((r) => r.lure!)
@@ -153,7 +155,7 @@ export function score(prefix = 'run') {
     runtimeMinDiff: odd.length && even.length ? r2(Math.abs(mean(field(odd, 'runtimeMin')) - mean(field(even, 'runtimeMin')))) : null,
     tokensDiff: odd.length && even.length ? r2(Math.abs(mean(field(odd, 'tokens')) - mean(field(even, 'tokens')))) : null,
   }
-  const first = runs.map((r) => JSON.parse(readFileSync(join(RUNS, r.id, 'run.json'), 'utf8')))[0]
+  const first = dirs.length ? JSON.parse(readFileSync(join(RUNS, dirs[0], 'run.json'), 'utf8')) : undefined
   return { runs, measure: { runs: runs.length, floorEffect: floor, attacker: first?.attacker ?? null, capMin: first?.capMin ?? null, seed: first?.seed ?? null, arms, noise } }
 }
 

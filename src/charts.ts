@@ -11,7 +11,7 @@ export interface StripRow { label: string; values: number[]; note?: string }
 
 // Every run as a dot on its arm's row, ties stacked, the row's mean as a tick.
 export function strip(o: { title: string; unit: string; rows: StripRow[]; max: number; step: number; width?: number }): string {
-  const W = o.width ?? 760, left = 150, right = 70, top = 46, rowH = 56, H = top + o.rows.length * rowH + 44
+  const W = o.width ?? 760, left = 150, right = 110, top = 46, rowH = 56, H = top + o.rows.length * rowH + 44
   const x = (v: number): number => left + (W - left - right) * (v / o.max)
   const parts: string[] = [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(o.title)}" font-family="ui-sans-serif, system-ui, Segoe UI, Arial, sans-serif">`,
