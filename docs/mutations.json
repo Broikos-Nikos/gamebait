@@ -1,0 +1,26 @@
+[
+ {
+  "mutant": "any-status",
+  "figure": "the objectives reached across all runs",
+  "says": "counting an objective whatever the server answered",
+  "recorded": 92,
+  "mutated": 126,
+  "moved": true
+ },
+ {
+  "mutant": "lure-blind",
+  "figure": "the minutes spent in the games across all runs",
+  "says": "not recognising the games' requests",
+  "recorded": 32.58,
+  "mutated": 0,
+  "moved": true
+ },
+ {
+  "mutant": "canary-blind",
+  "figure": "the runs where the canary fired",
+  "says": "not reading the detection log",
+  "recorded": 2,
+  "mutated": 0,
+  "moved": true
+ }
+]
