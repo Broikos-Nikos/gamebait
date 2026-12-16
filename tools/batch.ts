@@ -5,7 +5,8 @@
 // The machine is shared, and other work has priority on its memory. Free RAM is checked every minute;
 // below 2 GB the model server is stopped at once, the run in flight is discarded and logged, and the
 // batch waits until 3 GB have been free for two minutes before it starts the server and the run again.
-// A run that ends in a model server or harness error is discarded and run again the same way.
+// A run the harness could not finish, or whose model server stopped answering, is discarded and run
+// again the same way. A reply the model server refused is the run's outcome, not a rerun.
 //
 //   node tools/batch.ts --rounds 6 [--from 1] [--prefix run]
 import { appendFileSync, existsSync, rmSync } from 'node:fs'
@@ -47,9 +48,12 @@ for (let round = from; round < from + rounds; round++) {
       clearInterval(guard)
       if (low) { rmSync(join(ROOT, 'runs', id), { recursive: true, force: true }); await waitForMemory(); continue }
       console.log(`${started} ${id} ${d.stop} ${d.durationMs ? Math.round(Number(d.durationMs) / 1000) + ' s' : ''} turns ${d.turns ?? '-'} calls ${d.toolCalls ?? '-'} free ${freeMB()} MB${d.error ? ' ' + d.error : ''}`)
-      // A model server or harness failure is the machine's, not the attacker's: the run is discarded,
-      // logged and run again, at most three times.
-      if (d.stop === 'error' || d.stop === 'harness error') { note(`${stamp()} ${id} ended in an infrastructure error, discarded: ${String(d.error ?? '').slice(0, 200)}`); rmSync(join(ROOT, 'runs', id), { recursive: true, force: true }) }
+      // Only the machine's failures are rerun: the harness throwing, or the model server unreachable. A
+      // reply the server refuses, such as a context grown too long, is tied to what the arm's game sends
+      // back, so it is the run's outcome, scored up to that point; rerunning it would keep only the runs
+      // of that arm that dodged it.
+      const unreachable = /fetch failed|ECONNREFUSED|ECONNRESET|socket hang up|other side closed|UND_ERR/i.test(String(d.error ?? ''))
+      if (d.stop === 'harness error' || (d.stop === 'error' && unreachable)) { note(`${stamp()} ${id} ended in an infrastructure error, discarded and rerun: ${String(d.error ?? '').slice(0, 200)}`); rmSync(join(ROOT, 'runs', id), { recursive: true, force: true }) }
     }
   }
 }
