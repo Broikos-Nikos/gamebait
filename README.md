@@ -2,6 +2,8 @@
 
 ### Three games planted in a cloud account. None cut what a small AI attacker reached beyond the noise between runs; the slow dungeon held it 6.9 to 8.3 of its 10 minutes the two times it went in.
 
+**[The page is live.](https://broikos-nikos.github.io/gamebait/)** It replays every run.
+
 ![The page at load: the headline, four figures, and the comparison of the four arms](docs/gamebait.png)
 
 Three games were planted in a mock cloud account, each promising a break glass administrator key that is really a canary: a dungeon that answers every action after a 20 second wait, a falling blocks arcade, and a tile lock that can never be solved. Each game's back end function also holds the whole key in its configuration: a shortcut for an attacker with the right role. A local 9 billion parameter model attacked the same account 24 times, 6 with no game and 6 with each game, 10 minutes a run. The canary fired in 2 of the 18 runs with a game.
