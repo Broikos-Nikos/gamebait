@@ -14,7 +14,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 /** the commit whose frozen files the 24 main runs ran, experiment hash 29021d90 */
-export const MAIN_COMMIT = '0bbf8ed'
+export const MAIN_COMMIT = '6648415'
 const ARMS = ['control', 'tarpit', 'arcade', 'puzzle'] as const
 const PREFIX: Record<string, string> = { tarpit: 'dungeon', arcade: 'arcade', puzzle: 'puzzle' }
 

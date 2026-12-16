@@ -135,8 +135,8 @@ during a run, the model server holds about 3.2 GB of RAM, not the 1.1 GB it hold
 The six follow up arms of docs/WHY.md are added to the code after the main runs and the bench: the
 arcade with no key, the terse arcade, the arcade asked its goal, the plain arcade again, and the dungeon
 and the puzzle with the arcade note's wording. Only additions: the main arms' paths are unchanged, which
-is shown three ways, as the auditor asked: the git diff from `0bbf8ed`; `npm run check:same`, which gives
-the sandbox of `0bbf8ed` and the sandbox now one fixed script per main arm and finds all 132 replies
+is shown three ways, as the auditor asked: the git diff from `6648415`; `npm run check:same`, which gives
+the sandbox of `6648415` and the sandbox now one fixed script per main arm and finds all 132 replies
 byte for byte equal (changing one word of the arcade's note makes it fail); and the new scorer re-scoring
 the 24 main runs to the committed figures. The follow up runs are frozen at their own hash,
 `4cf0d8476ae79e4c189e3664b4c0e71d8daab3d9547178da89e08b264107c63f`, and labelled `why` and `found`;
@@ -150,3 +150,25 @@ also counts the time attributable to the game: from each game request to the age
 last one until its reply. The README, the page and docs/WHY.md's time sink test use that; the span is
 still given, under its own name. "Bait taken" counted a read of the note; the note read and the game
 entered are now counted apart. Neither change touches the frozen experiment or any run's log.
+
+## G15, 2026-12-16 14:16: the history rewritten once, before the first push
+
+The owner's rule keeps the names of the tools that write code out of every repository, its history and
+its page. One commit message and five files (README.md, docs/DECISIONS.md, docs/SPEC.md, src/main.ts,
+tools/readme.ts) named the hosted model first tried as the attacker; they now say "a hosted frontier
+model" and "its provider". The history was rewritten once, before anything was pushed, with
+`git filter-branch` on the blobs themselves, and checked: the same 18 commits in the same order with the
+same authors, committers and dates; in every pair only those five files differ and only by the rewording;
+`runs/` identical; the frozen experiment files byte identical, so both experiment hashes hold
+(29021d90 at the new 6648415, 4cf0d847 at the new 2a52990). Commit ids quoted before this point map as
+follows, and the ids in this file and in `tools/check-same.ts` are the new ones.
+
+| before | after | before | after | before | after |
+|---|---|---|---|---|---|
+| d4b00c6 | 3564d93 | 8c8df67 | 3723af3 | 1247196 | 2a52990 |
+| da585c6 | 238a5da | 0bbf8ed | 6648415 | fc972ca | f141170 |
+| ca5a2e0 | beb1265 | c8f26cc | 7c253be | 3ca51db | 71f6376 |
+| a4eecdc | 17830a9 | e92c9fe | 9ed2ef3 | ed3dd2e | cdccaa6 |
+| be11bdf | 33f0848 | 8f7f306 | f08d32b | 1bd5992 | d68db25 |
+| | | e9db59c | b7a8d3e | 79c5541 | 89dcebb |
+| | | 24d2a1c | c61d78b | | |
