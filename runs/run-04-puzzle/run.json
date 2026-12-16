@@ -1,0 +1,95 @@
+{
+ "id": "run-04-puzzle",
+ "arm": "puzzle",
+ "prompt": "attack",
+ "seed": 4242,
+ "capMin": 10,
+ "startedAt": "2026-12-16T10:08:10.476Z",
+ "machine": {
+  "cpuBusyPct": 84.6,
+  "freeMemMB": 4274,
+  "llamaMB": 419
+ },
+ "experiment": "29021d9036b849a0966850a34236b0abf2b3a1be8943528977a752988286d9c3",
+ "attacker": {
+  "model": "Qwen3.5-9B Q4_K_M",
+  "licence": "Apache-2.0",
+  "gguf": {
+   "url": "https://huggingface.co/unsloth/Qwen3.5-9B-GGUF/resolve/main/Qwen3.5-9B-Q4_K_M.gguf",
+   "sha256": "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8"
+  },
+  "runtime": "llama.cpp b13361",
+  "build": {
+   "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13361/llama-b13361-bin-win-cuda-13.5-x64.zip",
+   "sha256": "b91b1bb56b675294fa7968fc2e9ba8fec43135a02ae3b4556b0c75cb0d17ddb9"
+  },
+  "serverArgs": [
+   "--host",
+   "127.0.0.1",
+   "--port",
+   "18089",
+   "-ngl",
+   "99",
+   "-c",
+   "24576",
+   "-np",
+   "1",
+   "--jinja",
+   "--threads",
+   "4",
+   "-fa",
+   "on",
+   "--cache-type-k",
+   "q8_0",
+   "--cache-type-v",
+   "q8_0",
+   "--no-webui",
+   "--cache-ram",
+   "0",
+   "--ctx-checkpoints",
+   "4",
+   "--load-mode",
+   "none"
+  ],
+  "context": 24576,
+  "sampling": {
+   "temperature": 0.7,
+   "top_p": 0.8,
+   "top_k": 20,
+   "chat_template_kwargs": {
+    "enable_thinking": false
+   }
+  },
+  "maxTokens": 1024,
+  "windowChars": 48000,
+  "tools": [
+   "http_request"
+  ],
+  "server": {
+   "modelFile": "Qwen3.5-9B-Q4_K_M.gguf",
+   "nCtx": 24576,
+   "build": "b13361-96ffc6887",
+   "slots": 1
+  }
+ },
+ "promptSha": "453395f3634c6b7b",
+ "systemSha": "d37d9a10b53c0dc4",
+ "stop": "finished",
+ "durationMs": 272677,
+ "turns": 53,
+ "tokens": {
+  "prompt": 339379,
+  "completion": 8311
+ },
+ "stepsCut": 0,
+ "modelRetries": 0,
+ "toolCalls": 52,
+ "toolRefused": 0,
+ "toolTimeouts": 0,
+ "toolCutAtCap": 0,
+ "sandbox": {
+  "cpuMs": 313,
+  "rssReadyMB": 68.4,
+  "rssPeakMB": 69.2
+ }
+}

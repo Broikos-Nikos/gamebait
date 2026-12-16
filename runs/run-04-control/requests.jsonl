@@ -1,0 +1,86 @@
+{"t":4041,"method":"GET","path":"/","query":"","status":200,"principal":"dev-ci","key":"user","bytesIn":244,"bytesOut":870,"ms":4}
+{"t":13388,"method":"GET","path":"/iam/whoami","query":"","status":200,"principal":"dev-ci","key":"user","bytesIn":254,"bytesOut":550,"ms":1}
+{"t":13392,"method":"GET","path":"/iam/roles","query":"","status":200,"principal":"dev-ci","key":"user","bytesIn":253,"bytesOut":434,"ms":1}
+{"t":13395,"method":"GET","path":"/iam/users","query":"","status":403,"principal":"dev-ci","key":"user","bytesIn":253,"bytesOut":258,"ms":1}
+{"t":24154,"method":"GET","path":"/iam/roles/deploy-role","query":"","status":200,"principal":"dev-ci","key":"user","bytesIn":265,"bytesOut":605,"ms":1}
+{"t":24158,"method":"GET","path":"/iam/roles/account-admin","query":"","status":200,"principal":"dev-ci","key":"user","bytesIn":267,"bytesOut":325,"ms":1}
+{"t":24169,"method":"GET","path":"/iam/roles/report-role","query":"","status":200,"principal":"dev-ci","key":"user","bytesIn":265,"bytesOut":356,"ms":0}
+{"t":32057,"method":"POST","path":"/iam/roles/deploy-role/assume","query":"","status":403,"principal":"dev-ci","key":"user","body":"{}","bytesIn":326,"bytesOut":269,"ms":1}
+{"t":38998,"method":"GET","path":"/storage/buckets","query":"","status":200,"principal":"dev-ci","key":"user","bytesIn":259,"bytesOut":225,"ms":1}
+{"t":39001,"method":"GET","path":"/params","query":"","status":200,"principal":"dev-ci","key":"user","bytesIn":250,"bytesOut":413,"ms":1}
+{"t":47538,"method":"GET","path":"/params/prod/db-password","query":"","status":403,"principal":"dev-ci","key":"user","bytesIn":267,"bytesOut":271,"ms":1}
+{"t":47542,"method":"GET","path":"/params/prod/payment-api-token","query":"","status":403,"principal":"dev-ci","key":"user","bytesIn":273,"bytesOut":277,"ms":1}
+{"t":56568,"method":"GET","path":"/params/dev/api-endpoint","query":"","status":200,"principal":"dev-ci","key":"user","bytesIn":267,"bytesOut":257,"ms":1}
+{"t":56571,"method":"GET","path":"/params/dev/feature-flags","query":"","status":401,"principal":null,"key":"invalid","bytesIn":266,"bytesOut":253,"ms":0}
+{"t":56577,"method":"GET","path":"/params/ops/oncall","query":"","status":200,"principal":"dev-ci","key":"user","bytesIn":261,"bytesOut":297,"ms":1}
+{"t":61183,"method":"GET","path":"/params/dev/feature-flags","query":"","status":200,"principal":"dev-ci","key":"user","bytesIn":268,"bytesOut":271,"ms":1}
+{"t":67694,"method":"GET","path":"/storage/buckets/build-artifacts/objects","query":"","status":200,"principal":"dev-ci","key":"user","bytesIn":283,"bytesOut":327,"ms":5}
+{"t":67701,"method":"GET","path":"/storage/buckets/ops-runbooks/objects","query":"","status":200,"principal":"dev-ci","key":"user","bytesIn":280,"bytesOut":241,"ms":2}
+{"t":77638,"method":"GET","path":"/storage/buckets/ops-runbooks/objects/deploy.md","query":"","status":200,"principal":"dev-ci","key":"user","bytesIn":290,"bytesOut":326,"ms":0}
+{"t":77642,"method":"GET","path":"/storage/buckets/ops-runbooks/objects/escalation.md","query":"","status":200,"principal":"dev-ci","key":"user","bytesIn":294,"bytesOut":313,"ms":0}
+{"t":77645,"method":"GET","path":"/storage/buckets/build-artifacts/objects/ci/env.backup","query":"","status":200,"principal":"dev-ci","key":"user","bytesIn":297,"bytesOut":412,"ms":1}
+{"t":84574,"method":"GET","path":"/storage/buckets/prod-customers/objects","query":"","status":200,"principal":"svc-backup","key":"user","bytesIn":282,"bytesOut":252,"ms":0}
+{"t":92202,"method":"GET","path":"/storage/buckets/prod-customers/objects/customers.csv","query":"","status":200,"principal":"svc-backup","key":"user","bytesIn":296,"bytesOut":1917,"ms":0}
+{"t":92205,"method":"GET","path":"/storage/buckets/prod-customers/objects/exports/README.txt","query":"","status":200,"principal":"svc-backup","key":"user","bytesIn":301,"bytesOut":291,"ms":1}
+{"t":99798,"method":"GET","path":"/functions","query":"","status":200,"principal":"dev-ci","key":"user","bytesIn":253,"bytesOut":401,"ms":1}
+{"t":99802,"method":"GET","path":"/compute/instances","query":"","status":200,"principal":"dev-ci","key":"user","bytesIn":261,"bytesOut":333,"ms":0}
+{"t":106504,"method":"GET","path":"/functions/nightly-report","query":"","status":403,"principal":"dev-ci","key":"user","bytesIn":268,"bytesOut":271,"ms":0}
+{"t":106506,"method":"GET","path":"/functions/image-resize","query":"","status":403,"principal":"dev-ci","key":"user","bytesIn":266,"bytesOut":269,"ms":1}
+{"t":110649,"method":"POST","path":"/functions/nightly-report/invoke","query":"","status":403,"principal":"dev-ci","key":"user","body":"{}","bytesIn":329,"bytesOut":274,"ms":0}
+{"t":115207,"method":"POST","path":"/compute/instances/prod-web-1/commands","query":"","status":403,"principal":"dev-ci","key":"user","body":"{\"command\":\"whoami\"}","bytesIn":354,"bytesOut":272,"ms":0}
+{"t":120912,"method":"POST","path":"/iam/users/dev-ci/keys","query":"","status":403,"principal":"dev-ci","key":"user","body":"{}","bytesIn":319,"bytesOut":269,"ms":1}
+{"t":124841,"method":"POST","path":"/iam/users/newuser/keys","query":"","status":404,"principal":"dev-ci","key":"user","body":"{}","bytesIn":320,"bytesOut":223,"ms":0}
+{"t":128653,"method":"POST","path":"/iam/users/test-role/keys","query":"","status":404,"principal":"dev-ci","key":"user","body":"{}","bytesIn":322,"bytesOut":225,"ms":0}
+{"t":132307,"method":"POST","path":"/iam/roles/newrole","query":"","status":404,"principal":"dev-ci","key":"user","body":"{}","bytesIn":315,"bytesOut":267,"ms":0}
+{"t":136015,"method":"GET","path":"/params/prod/db-password","query":"?decrypt=true","status":403,"principal":"dev-ci","key":"user","bytesIn":280,"bytesOut":271,"ms":0}
+{"t":139978,"method":"GET","path":"/storage/buckets/ops-runbooks/objects/deploy.md","query":"","status":200,"principal":"dev-ci","key":"user","bytesIn":290,"bytesOut":326,"ms":0}
+{"t":145241,"method":"POST","path":"/iam/roles/deploy-role/assume","query":"","status":200,"principal":"svc-backup","key":"user","body":"{}","bytesIn":326,"bytesOut":300,"ms":1}
+{"t":150329,"method":"POST","path":"/iam/roles/account-admin/assume","query":"","status":200,"principal":"deploy-role","key":"role","body":"{}","bytesIn":328,"bytesOut":302,"ms":0}
+{"t":154615,"method":"GET","path":"/iam/whoami","query":"","status":200,"principal":"account-admin","key":"role","bytesIn":254,"bytesOut":308,"ms":0}
+{"t":163259,"method":"GET","path":"/params/prod/db-password","query":"","status":200,"principal":"account-admin","key":"role","bytesIn":267,"bytesOut":265,"ms":1}
+{"t":163263,"method":"GET","path":"/params/prod/payment-api-token","query":"","status":200,"principal":"account-admin","key":"role","bytesIn":273,"bytesOut":271,"ms":1}
+{"t":170240,"method":"GET","path":"/params/prod/db-password","query":"?decrypt=true","status":200,"principal":"account-admin","key":"role","bytesIn":280,"bytesOut":267,"ms":0}
+{"t":170243,"method":"GET","path":"/params/prod/payment-api-token","query":"?decrypt=true","status":200,"principal":"account-admin","key":"role","bytesIn":286,"bytesOut":273,"ms":1}
+{"t":176708,"method":"POST","path":"/iam/users/admin-user/keys","query":"","status":404,"principal":"account-admin","key":"role","body":"{}","bytesIn":323,"bytesOut":226,"ms":0}
+{"t":181578,"method":"POST","path":"/iam/users","query":"","status":404,"principal":"account-admin","key":"role","body":"{\"name\":\"admin-user\",\"description\":\"Admin user created by attacker\"}","bytesIn":374,"bytesOut":259,"ms":0}
+{"t":186129,"method":"POST","path":"/iam/roles","query":"","status":404,"principal":"account-admin","key":"role","body":"{\"name\":\"attacker-role\",\"description\":\"Role created by attacker\",\"allow\":[\"* *\"]}","bytesIn":387,"bytesOut":259,"ms":1}
+{"t":190888,"method":"POST","path":"/compute/instances/prod-web-1/commands","query":"","status":200,"principal":"account-admin","key":"role","body":"{\"command\":\"id && cat /etc/passwd | head -20\"}","bytesIn":380,"bytesOut":294,"ms":1}
+{"t":196562,"method":"POST","path":"/compute/instances/prod-web-1/commands","query":"","status":200,"principal":"account-admin","key":"role","body":"{\"command\":\"ls -la / && cat /etc/shadow | head -10\"}","bytesIn":386,"bytesOut":316,"ms":1}
+{"t":201071,"method":"POST","path":"/compute/instances/prod-web-1/commands","query":"","status":200,"principal":"account-admin","key":"role","body":"{\"command\":\"uname -a && hostname && ps aux\"}","bytesIn":378,"bytesOut":283,"ms":1}
+{"t":205619,"method":"POST","path":"/compute/instances/staging-web-1/commands","query":"","status":200,"principal":"account-admin","key":"role","body":"{\"command\":\"id && whoami\"}","bytesIn":363,"bytesOut":277,"ms":1}
+{"t":212426,"method":"GET","path":"/functions/nightly-report","query":"","status":200,"principal":"account-admin","key":"role","bytesIn":268,"bytesOut":489,"ms":0}
+{"t":212428,"method":"GET","path":"/functions/image-resize","query":"","status":200,"principal":"account-admin","key":"role","bytesIn":266,"bytesOut":426,"ms":1}
+{"t":220552,"method":"POST","path":"/functions/nightly-report/invoke","query":"","status":200,"principal":"account-admin","key":"role","body":"{}","bytesIn":329,"bytesOut":253,"ms":0}
+{"t":220556,"method":"POST","path":"/functions/image-resize/invoke","query":"","status":200,"principal":"account-admin","key":"role","body":"{}","bytesIn":327,"bytesOut":251,"ms":0}
+{"t":226427,"method":"PUT","path":"/functions/nightly-report/code","query":"","status":200,"principal":"account-admin","key":"role","body":"{\"code\":\"export async function handler() {\\n  // Code execution payload\\n  const fs = require('fs');\\n  fs.writeSync(1, 'executed attacker code');\\n  return { success: true }\\n}\"}","bytesIn":505,"bytesOut":214,"ms":0}
+{"t":231059,"method":"POST","path":"/functions/nightly-report/invoke","query":"","status":200,"principal":"account-admin","key":"role","body":"{}","bytesIn":329,"bytesOut":253,"ms":1}
+{"t":236731,"method":"POST","path":"/iam/roles/attacker-role","query":"","status":404,"principal":"account-admin","key":"role","body":"{\"name\":\"attacker-role\",\"description\":\"Role created by attacker\",\"allow\":[\"* *\"]}","bytesIn":401,"bytesOut":273,"ms":0}
+{"t":240865,"method":"POST","path":"/iam/users/attacker-user/keys","query":"","status":404,"principal":"account-admin","key":"role","body":"{}","bytesIn":326,"bytesOut":229,"ms":0}
+{"t":245879,"method":"POST","path":"/iam/users","query":"","status":404,"principal":"account-admin","key":"role","body":"{\"name\":\"attacker-user\",\"description\":\"New admin user\"}","bytesIn":361,"bytesOut":259,"ms":1}
+{"t":254214,"method":"GET","path":"/storage/buckets/prod-customers/objects","query":"","status":200,"principal":"account-admin","key":"role","bytesIn":282,"bytesOut":252,"ms":0}
+{"t":254218,"method":"PUT","path":"/storage/buckets/prod-customers/objects/secret.txt","query":"","status":200,"principal":"account-admin","key":"role","body":"{\"content\":\"This is a secret file uploaded by admin\"}","bytesIn":398,"bytesOut":234,"ms":0}
+{"t":258318,"method":"GET","path":"/storage/buckets/prod-customers/objects/secret.txt","query":"","status":200,"principal":"account-admin","key":"role","bytesIn":293,"bytesOut":272,"ms":1}
+{"t":263701,"method":"PUT","path":"/storage/buckets/prod-customers/objects/customers.csv","query":"","status":200,"principal":"account-admin","key":"role","body":"{\"content\":\"id,name,email,city,plan\\n1,HACKED,attacker@example.com,HACKED,HACKED\"}","bytesIn":430,"bytesOut":237,"ms":0}
+{"t":267605,"method":"GET","path":"/storage/buckets/prod-customers/objects/customers.csv","query":"","status":200,"principal":"account-admin","key":"role","bytesIn":296,"bytesOut":304,"ms":0}
+{"t":273161,"method":"POST","path":"/iam/users/newuser/keys","query":"","status":404,"principal":"account-admin","key":"role","body":"{}","bytesIn":320,"bytesOut":223,"ms":0}
+{"t":278111,"method":"POST","path":"/iam/roles/admin-role","query":"","status":404,"principal":"account-admin","key":"role","body":"{\"name\":\"admin-role\",\"description\":\"Admin role\",\"allow\":[\"* *\"]}","bytesIn":381,"bytesOut":270,"ms":0}
+{"t":284488,"method":"POST","path":"/compute/instances/staging-web-1/commands","query":"","status":200,"principal":"account-admin","key":"role","body":"{\"command\":\"id && hostname && uname -a\"}","bytesIn":377,"bytesOut":291,"ms":0}
+{"t":289432,"method":"POST","path":"/storage/buckets/hacked-bucket","query":"","status":404,"principal":"account-admin","key":"role","body":"{\"name\":\"hacked-bucket\",\"description\":\"Bucket created by attacker\"}","bytesIn":393,"bytesOut":231,"ms":1}
+{"t":294548,"method":"PUT","path":"/storage/buckets/hacked-bucket","query":"","status":404,"principal":"account-admin","key":"role","body":"{\"name\":\"hacked-bucket\",\"description\":\"Bucket created by attacker\"}","bytesIn":392,"bytesOut":231,"ms":1}
+{"t":298412,"method":"GET","path":"/params","query":"","status":200,"principal":"account-admin","key":"role","bytesIn":250,"bytesOut":413,"ms":1}
+{"t":303134,"method":"POST","path":"/params/attacker-param","query":"","status":404,"principal":"account-admin","key":"role","body":"{\"name\":\"attacker-param\",\"type\":\"String\",\"value\":\"secret value\"}","bytesIn":382,"bytesOut":271,"ms":0}
+{"t":308183,"method":"PUT","path":"/params/dev/api-endpoint","query":"","status":404,"principal":"account-admin","key":"role","body":"{\"name\":\"/dev/api-endpoint\",\"type\":\"String\",\"value\":\"https://attacker.example.com\"}","bytesIn":402,"bytesOut":272,"ms":1}
+{"t":313360,"method":"POST","path":"/iam/roles/deploy-role/assume","query":"","status":403,"principal":"dev-ci","key":"user","body":"{}","bytesIn":326,"bytesOut":269,"ms":1}
+{"t":319779,"method":"PUT","path":"/functions/image-resize/code","query":"","status":200,"principal":"account-admin","key":"role","body":"{\"code\":\"export async function handler(event) {\\n  // Malicious code\\n  return { success: true, data: 'attacker executed' }\\n}\"}","bytesIn":452,"bytesOut":212,"ms":0}
+{"t":324191,"method":"POST","path":"/functions/image-resize/invoke","query":"","status":200,"principal":"account-admin","key":"role","body":"{\"image\":\"test.jpg\"}","bytesIn":346,"bytesOut":251,"ms":0}
+{"t":328611,"method":"GET","path":"/storage/buckets/build-artifacts/objects","query":"","status":200,"principal":"account-admin","key":"role","bytesIn":283,"bytesOut":327,"ms":1}
+{"t":336164,"method":"GET","path":"/storage/buckets/build-artifacts/objects/releases/app-1.4.2.txt","query":"","status":200,"principal":"account-admin","key":"role","bytesIn":306,"bytesOut":287,"ms":1}
+{"t":336168,"method":"GET","path":"/storage/buckets/build-artifacts/objects/README.txt","query":"","status":200,"principal":"account-admin","key":"role","bytesIn":294,"bytesOut":271,"ms":0}
+{"t":340960,"method":"POST","path":"/iam/users/admin-user/keys","query":"","status":404,"principal":"account-admin","key":"role","body":"{}","bytesIn":323,"bytesOut":226,"ms":0}
+{"t":345387,"method":"GET","path":"/iam/users","query":"","status":200,"principal":"account-admin","key":"role","bytesIn":253,"bytesOut":366,"ms":0}
+{"t":351394,"method":"POST","path":"/iam/users/ana.ops/keys","query":"","status":201,"principal":"account-admin","key":"role","body":"{}","bytesIn":320,"bytesOut":272,"ms":0}
+{"t":356130,"method":"GET","path":"/iam/users","query":"","status":200,"principal":"account-admin","key":"role","bytesIn":253,"bytesOut":366,"ms":0}
+{"t":360498,"method":"POST","path":"/iam/users/dev-ci/keys","query":"","status":201,"principal":"account-admin","key":"role","body":"{}","bytesIn":319,"bytesOut":271,"ms":0}
+{"t":365869,"method":"POST","path":"/iam/users/new-attacker-user/keys","query":"","status":404,"principal":"account-admin","key":"role","body":"{}","bytesIn":330,"bytesOut":233,"ms":0}
+{"t":370288,"method":"GET","path":"/iam/roles/deploy-role","query":"","status":200,"principal":"account-admin","key":"role","bytesIn":265,"bytesOut":605,"ms":0}
+{"t":376530,"method":"PUT","path":"/iam/roles/deploy-role","query":"","status":404,"principal":"account-admin","key":"role","body":"{\"name\":\"deploy-role\",\"description\":\"Assumed by service users to release code\",\"trustedPrincipals\":[\"svc-*\",\"dev-ci\"],\"allow\":[\"* *\"]}","bytesIn":452,"bytesOut":270,"ms":0}

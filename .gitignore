@@ -9,3 +9,5 @@ runs/pilot-*
 runs/*.log
 .store
 !runs/memory-events.log
+.dev
+!runs/conditions.log
