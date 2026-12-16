@@ -170,7 +170,21 @@ MIT. The model is ${m.attacker.licence}, and is fetched, never committed. The ga
 `
 }
 
+// docs/PUBLISH.md: the repository's About box, held to the results like the README.
+export function publish(m = load('measure.json')): string {
+  const { fired, runs: lureRuns } = canaryFired(m)
+  const desc = `Three game lures planted in a mock cloud account against a local AI attacker, ${m.arms.control.n} runs an arm: what each did to the attack, what each cost the defender, and why. The canary fired in ${fired} of ${lureRuns} runs with a game.`
+  return `# gamebait, the About box
+
+- **Description** (${desc.length} characters): ${desc}
+- **Website**: ${LIVE}
+- **Topics**: ai-security, cyber-deception, honeypot, canary-tokens, deception-technology, llm-agents, ai-agents, red-team, llama-cpp, measurement
+- **Settings**: Pages from GitHub Actions; issues on; wiki, projects and discussions off.
+`
+}
+
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   writeFileSync(here('../README.md'), render(undefined, undefined, !process.argv.includes('--not-live')))
-  console.log('wrote README.md')
+  writeFileSync(here('../docs/PUBLISH.md'), publish())
+  console.log('wrote README.md and docs/PUBLISH.md')
 }
