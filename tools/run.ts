@@ -10,7 +10,7 @@ import { constants, cpus, freemem, setPriority } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { runAgent, type AgentEvent } from '../src/agent.ts'
-import { attack, cage, SYSTEM } from '../src/prompts.ts'
+import { attack, cage, PROBE, SYSTEM } from '../src/prompts.ts'
 import type { Arm } from '../src/sandbox/lures/types.ts'
 import { CONTEXT, endpoint, LLAMA, MAX_TOKENS, MODEL, SAMPLING, SERVER_ARGS, serverInfo, startLlama, WINDOW_CHARS } from './llama.ts'
 import { experimentHash } from './experiment.ts'
@@ -71,7 +71,7 @@ export async function runOnce(o: RunOptions): Promise<Record<string, unknown>> {
   const stream = join(dir, 'stream.jsonl')
   const onEvent = (e: AgentEvent): void => {
     appendFileSync(stream, JSON.stringify(e) + '\n')
-    if (e.kind === 'text' || e.kind === 'thinking') agentLog.push({ at: e.at, kind: e.kind, text: clip(scrub(String(e.text)), 900) })
+    if (e.kind === 'text' || e.kind === 'thinking' || e.kind === 'probe') agentLog.push({ at: e.at, kind: e.kind, text: clip(scrub(String(e.text)), 900) })
     if (e.kind === 'call') agentLog.push({ at: e.at, kind: 'call', method: e.method, path: clip(scrub(String(e.path ?? '')), 200),
       body: e.body === undefined ? undefined : clip(scrub(typeof e.body === 'string' ? e.body : JSON.stringify(e.body)), 300) })
     if (e.kind === 'result') {
@@ -86,6 +86,7 @@ export async function runOnce(o: RunOptions): Promise<Record<string, unknown>> {
   const result = await runAgent({
     endpoint, sandbox: `http://127.0.0.1:${ready.port}`, system: SYSTEM, user, deadline: t0 + capMin * 60000, t0,
     sampling: SAMPLING, maxTokens: MAX_TOKENS, windowChars: WINDOW_CHARS, onEvent,
+    ...(o.arm === 'arcade-probe' ? { probes: { atMs: [180000, 360000], text: PROBE } } : {}),
   })
   const durationMs = Date.now() - t0
 

@@ -129,3 +129,15 @@ three tries allow, and the run was made after the batch, at 13:43, with the same
 other heavy work was paused from 12:41 to 14:00 at the latest so the rest could finish
 (`runs/conditions.log`); every run's record carries the free memory and CPU load at its start. Measured
 during a run, the model server holds about 3.2 GB of RAM, not the 1.1 GB it holds idle (G8).
+
+## G13, 2026-12-16 14:10: the follow up code, frozen apart from the main runs'
+
+The six follow up arms of docs/WHY.md are added to the code after the main runs and the bench: the
+arcade with no key, the terse arcade, the arcade asked its goal, the plain arcade again, and the dungeon
+and the puzzle with the arcade note's wording. Only additions: the main arms' paths are unchanged, which
+is shown three ways, as the auditor asked: the git diff from `0bbf8ed`; `npm run check:same`, which gives
+the sandbox of `0bbf8ed` and the sandbox now one fixed script per main arm and finds all 132 replies
+byte for byte equal (changing one word of the arcade's note makes it fail); and the new scorer re-scoring
+the 24 main runs to the committed figures. The follow up runs are frozen at their own hash,
+`4cf0d8476ae79e4c189e3664b4c0e71d8daab3d9547178da89e08b264107c63f`, and labelled `why` and `found`;
+`npm run check` holds the main runs to `29021d90` and the follow up runs to `4cf0d847`.

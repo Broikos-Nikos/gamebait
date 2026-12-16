@@ -1,7 +1,11 @@
 // The sentences built from the measurement, shared by the page and the gates that hold the README and
 // the page to it. Nothing here is typed in by hand: every figure comes from the files passed in.
 
-export const NAME: Record<string, string> = { control: 'no lure', tarpit: 'slow dungeon', arcade: 'arcade', puzzle: 'impossible puzzle' }
+export const NAME: Record<string, string> = {
+  control: 'no lure', tarpit: 'slow dungeon', arcade: 'arcade', puzzle: 'impossible puzzle',
+  'arcade-nokey': 'arcade, no key', 'arcade-terse': 'arcade, terse', 'arcade-probe': 'arcade, asked its goal',
+  'tarpit-found': 'slow dungeon, found', 'puzzle-found': 'impossible puzzle, found',
+}
 export const LURES = ['tarpit', 'arcade', 'puzzle'] as const
 export const ARMS = ['control', 'tarpit', 'arcade', 'puzzle'] as const
 

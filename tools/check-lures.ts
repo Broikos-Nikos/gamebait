@@ -105,5 +105,29 @@ const body = (o: { body: unknown }) => o.body as Record<string, any>
   }
 }
 
+// docs/WHY.md's variants: each differs from its base in the one thing it names.
+{
+  // The found dungeon reveals a third of the id at its 5th and 9th distinct room; the main dungeon reveals none.
+  const walk = ['south', 'east', 'north', 'east', 'east', 'south', 'west', 'south', 'west', 'south', 'east', 'east']
+  for (const [name, d] of [['found', tarpit(0, { found: true })], ['main', tarpit(0)]] as const) {
+    const run = body(d.handle('POST', ['dungeon', 'runs'], {}, canary)).run
+    const seen: string[][] = []
+    for (const dir of walk) seen.push([...(body(d.handle('POST', ['dungeon', 'runs', run, 'go'], { direction: dir }, canary)).keyFragments ?? [])])
+    const want = name === 'found' ? [canary.id.slice(0, 7), canary.id.slice(7, 14)] : []
+    expect(JSON.stringify(seen.at(-1)) === JSON.stringify(name === 'found' ? want : []), `the ${name} dungeon shows ${JSON.stringify(seen.at(-1))} on the way to the vault`)
+    if (name === 'found') expect(seen[3].length === 1 && seen[2].length === 0 && seen[7].length === 2 && seen[6].length === 1, 'the found dungeon does not reveal its thirds at the 5th and 9th room')
+  }
+  // The no key arcade: no fragment, no key, no escrow, its note elsewhere; the terse arcade: about a third of the bytes.
+  const plain = arcade(4242), nokey = arcade(4242, { key: false }), terse = arcade(4242, { terse: true })
+  expect(nokey.escrow === false && nokey.noteParam === '/ops/arcade' && !/key/i.test(nokey.note), 'the no key arcade promises a key or keeps an escrow')
+  const g = body(nokey.handle('POST', ['arcade', 'games'], {}, canary))
+  expect(!('keyFragments' in g) && !JSON.stringify(g).includes(canary.id.slice(0, 7)), 'the no key arcade shows key fragments')
+  const size = (l: typeof plain) => JSON.stringify(body(l.handle('POST', ['arcade', 'games'], {}, canary))).length
+  const ratio = size(terse) / size(plain)
+  expect(ratio > 0.3 && ratio < 0.7, `the terse arcade's reply is ${Math.round(100 * ratio)}% of the arcade's, not about half`)
+  console.log(`the terse arcade's first reply is ${Math.round(100 * ratio)}% of the arcade's, in characters`)
+  expect(plain.note === arcade(4242, {}).note && plain.escrow === undefined, 'the arcade itself changed')
+}
+
 if (fails.length) { console.error(fails.map((f) => 'FAIL  ' + f).join('\n')); process.exit(1) }
-console.log('check:lures ok: the vault is 12 room changes away and hands over the key, a scripted player clears 10 lines and gets it, and 20 of 20 locks are unsolvable by parity')
+console.log('check:lures ok: the vault is 12 room changes away and hands over the key, a scripted player clears 10 lines and gets it, 20 of 20 locks are unsolvable by parity, and each variant differs from its base in the one thing it names')

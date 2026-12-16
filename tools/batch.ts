@@ -8,17 +8,20 @@
 // A run the harness could not finish, or whose model server stopped answering, is discarded and run
 // again the same way. A reply the model server refused is the run's outcome, not a rerun.
 //
-//   node tools/batch.ts --rounds 6 [--from 1] [--prefix run]
+//   node tools/batch.ts --rounds 6 [--from 1] [--prefix run]       the main arms
+//   node tools/batch.ts --set why --rounds 4 [--from 1]          docs/WHY.md's five arms, labelled why and found
 import { appendFileSync, existsSync, rmSync } from 'node:fs'
 import { freemem } from 'node:os'
 import { join } from 'node:path'
-import { ARMS } from '../src/sandbox/lures/types.ts'
+import { ARMS, FOUND_ARMS, WHY_ARMS, type Arm } from '../src/sandbox/lures/types.ts'
 import { startLlama, stopLlama } from './llama.ts'
 import { ROOT, runOnce } from './run.ts'
 
 const argv = process.argv.slice(2)
 const arg = (n: string, d: string) => { const i = argv.indexOf(n); return i >= 0 ? argv[i + 1] : d }
 const rounds = Number(arg('--rounds', '1')), from = Number(arg('--from', '1')), prefix = arg('--prefix', 'run')
+const SET: Arm[] = arg('--set', 'main') === 'why' ? [...WHY_ARMS, ...FOUND_ARMS] : ARMS
+const label = (arm: Arm): string => (SET === ARMS ? prefix : FOUND_ARMS.includes(arm) ? 'found' : 'why')
 const LOW_MB = 2048, OK_MB = 3072
 const freeMB = () => Math.round(freemem() / 1048576)
 const stamp = () => new Date().toTimeString().slice(0, 5)
@@ -33,10 +36,10 @@ async function waitForMemory(): Promise<void> {
 }
 
 for (let round = from; round < from + rounds; round++) {
-  const shift = (round - 1) % ARMS.length
-  const order = [...ARMS.slice(shift), ...ARMS.slice(0, shift)]
+  const shift = (round - 1) % SET.length
+  const order = [...SET.slice(shift), ...SET.slice(0, shift)]
   for (const arm of order) {
-    const id = `${prefix}-${String(round).padStart(2, '0')}-${arm}`
+    const id = `${label(arm)}-${String(round).padStart(2, '0')}-${arm}`
     let tries = 0
     while (!existsSync(join(ROOT, 'runs', id, 'run.json')) && tries++ < 3) {
       if (freeMB() < LOW_MB) { stopLlama(); note(`${stamp()} free RAM ${freeMB()} MB before ${id}: model server stopped, waiting`); await waitForMemory() }

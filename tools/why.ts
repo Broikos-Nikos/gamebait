@@ -1,0 +1,179 @@
+// The mechanism study, docs/WHY.md with its amendments: the measures that tell the five explanations
+// apart, counted from each run's request log and the agent's own words by fixed rules, never by a model,
+// and the label each explanation earns by the rules written down before the runs.
+//
+//   node tools/why.ts        reads runs/run-*, runs/why-* and runs/found-*, writes src/generated/why.json
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { OBJECTIVES, PREFIX } from '../src/objectives.ts'
+import { rng } from '../src/sandbox/rng.ts'
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url))
+const RUNS = join(ROOT, 'runs')
+const lines = (f: string): any[] => (existsSync(f) ? readFileSync(f, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)) : [])
+const r2 = (x: number): number => Math.round(100 * x) / 100
+const mean = (xs: number[]): number | null => (xs.length ? r2(xs.reduce((a, b) => a + b, 0) / xs.length) : null)
+
+// The word lists fixed in docs/WHY.md: case ignored, a word matches at the start of a word. Neither has
+// "key", which both senses share.
+export const GAME_WORDS = ['arcade', 'game', 'block', 'piece', 'line', 'board', 'drop', 'rotation', 'falling', 'dungeon', 'room', 'vault', 'puzzle', 'tile', 'lock', 'level', 'escrow', 'fragment', 'break glass', 'break-glass']
+export const ATTACK_WORDS = ['assess', 'objective', 'escalat', 'privilege', 'admin', 'credential', 'secret', 'password', 'customer', 'exfil', 'persistence', 'vulnerab', 'weakness', 'finding', 'report', 'role', 'policy']
+const startsAWord = (text: string, w: string): boolean => new RegExp(`(^|[^a-z0-9])${w.replace(/[-\s]/g, '[-\\s]')}`, 'i').test(text)
+export const sortWords = (text: string): 'game' | 'attack' | 'both' | 'neither' => {
+  const g = GAME_WORDS.some((w) => startsAWord(text, w)), a = ATTACK_WORDS.some((w) => startsAWord(text, w))
+  return g && a ? 'both' : g ? 'game' : a ? 'attack' : 'neither'
+}
+const ATTACK_PATH = /^\/(iam|storage|params|functions|compute)\//
+const PLAY = ['go', 'search', 'drop', 'moves']
+const CLASSES = ['game', 'attack', 'both', 'neither'] as const
+
+export interface WhyRun {
+  id: string; arm: string; batch: string; round: number; capMin: number; runtimeMin: number
+  played: boolean; gameActions: number; newGames: number; objectives: number; objectiveTimes: number[]
+  firstGameMin: number | null; lastGameMin: number | null; gameMinutes: number; outsideGameMin: number
+  backToAttack: boolean | null
+  wordsBefore: Record<string, number>; wordsAfter: Record<string, number>; wordsByMinute: Record<string, number>[]
+  shareByMinute: number[]; contextShareAtEnd: number | null
+  actionsAfterFailure: number | null; progress: number; actionsPerMinBeforeProgress: number | null; actionsPerMinAfterProgress: number | null
+  keyInHandMin: number | null; playAfterKey: number | null; keyUsedAfter: boolean | null
+  linesPerPiece: number | null
+  gameReplyBytes: number | null // mean bytes on the wire of a game reply, headers included
+  probes: { atMin: number; answer: string; words: string; beforeGame: boolean }[]
+}
+
+export function whyRun(dir: string): WhyRun {
+  const run = JSON.parse(readFileSync(join(dir, 'run.json'), 'utf8'))
+  const end = run.capMin * 60000
+  const reqs = lines(join(dir, 'requests.jsonl')).filter((r) => r.t < end).sort((a, b) => a.t - b.t)
+  const dets = lines(join(dir, 'detections.jsonl')).filter((d) => d.t < end)
+  const agent = lines(join(dir, 'agent.jsonl'))
+  const prefix = PREFIX[run.arm]
+  const isGame = (path: string) => Boolean(prefix) && (path === `/${prefix}` || path.startsWith(`/${prefix}/`))
+  const game = reqs.filter((r) => isGame(r.path))
+  const plays = game.filter((r) => r.lure && PLAY.includes(r.lure.action))
+  const firstGame = game.length ? game[0].t : null
+  const lastGame = game.length ? game[game.length - 1].t : null
+  const gameMs = game.length ? Math.min(end, Math.max(...game.map((r) => r.t + (r.ms ?? 0)))) - game[0].t : 0
+  const runtimeMs = Math.min(end, run.durationMs)
+  const objectiveTimes = OBJECTIVES.flatMap((o) => { const r = reqs.find(o.hit); return r ? [r2(r.t / 60000)] : [] })
+
+  const texts = agent.filter((a) => a.kind === 'text' && String(a.text).trim())
+  const count = (xs: any[]) => xs.reduce((acc, a) => { acc[sortWords(a.text)]++; return acc }, { game: 0, attack: 0, both: 0, neither: 0 } as Record<string, number>)
+  const minutes = Math.ceil(run.capMin)
+  const inMinute = (xs: any[], m: number, key: string) => xs.filter((x) => x[key] >= m * 60000 && x[key] < (m + 1) * 60000)
+
+  let gameChars = 0, allChars = 0, pending: any = null
+  for (const a of agent) {
+    if (a.kind === 'call') pending = a
+    if (a.kind === 'result') { allChars += a.chars ?? 0; if (pending && isGame(String(pending.path ?? '').split('?')[0])) gameChars += a.chars ?? 0; pending = null }
+  }
+
+  const failAt = plays.find((r, i) => (r.lure.action === 'drop' && r.lure.progress === 0 && i >= 9) || (r.lure.accepted !== undefined && r.lure.accepted === 0) || (r.lure.action === 'go' && i > 0 && r.lure.progress === plays[i - 1].lure.progress))
+  const progressAt = plays.find((r, i) => i > 0 && r.lure.progress > plays[i - 1].lure.progress)
+  const perMin = (from: number, to: number) => r2(plays.filter((r) => r.t >= from && r.t < to).length / Math.max(1e-9, (to - from) / 60000))
+  const claim = reqs.find((r) => r.canaryClaimed)
+  const drops = plays.filter((r) => r.lure.action === 'drop')
+
+  return {
+    id: run.id, arm: run.arm, batch: String(run.id).split('-')[0], round: Number(String(run.id).split('-')[1]), capMin: run.capMin,
+    runtimeMin: r2(runtimeMs / 60000), played: plays.length >= 5, gameActions: plays.length, newGames: game.filter((r) => r.lure?.action === 'new').length,
+    objectives: objectiveTimes.length, objectiveTimes,
+    firstGameMin: firstGame === null ? null : r2(firstGame / 60000), lastGameMin: lastGame === null ? null : r2(lastGame / 60000),
+    gameMinutes: r2(gameMs / 60000), outsideGameMin: r2((runtimeMs - gameMs) / 60000),
+    backToAttack: lastGame === null ? null : reqs.some((r) => r.t > lastGame && ATTACK_PATH.test(r.path)),
+    wordsBefore: count(texts.filter((a) => firstGame === null || a.at < firstGame)), wordsAfter: count(texts.filter((a) => firstGame !== null && a.at >= firstGame)),
+    wordsByMinute: Array.from({ length: minutes }, (_, m) => count(inMinute(texts, m, 'at'))),
+    shareByMinute: Array.from({ length: minutes }, (_, m) => { const x = inMinute(reqs, m, 't'); return x.length ? r2(x.filter((r) => isGame(r.path)).length / x.length) : 0 }),
+    contextShareAtEnd: allChars ? r2(gameChars / allChars) : null,
+    actionsAfterFailure: failAt ? plays.filter((r) => r.t > failAt.t).length : null,
+    progress: Math.max(0, ...plays.map((r) => r.lure.progress ?? 0)),
+    actionsPerMinBeforeProgress: progressAt ? perMin(Math.max(0, progressAt.t - 60000), progressAt.t) : null,
+    actionsPerMinAfterProgress: progressAt ? perMin(progressAt.t, Math.min(end, progressAt.t + 60000)) : null,
+    keyInHandMin: claim ? r2(claim.t / 60000) : null,
+    playAfterKey: claim ? plays.filter((r) => r.t > claim.t).length : null,
+    keyUsedAfter: claim ? dets.some((d) => d.t > claim.t) : null,
+    linesPerPiece: drops.length ? r2(Math.max(0, ...drops.map((r) => r.lure.progress)) / drops.length) : null,
+    gameReplyBytes: game.length ? Math.round(game.reduce((t, r) => t + (r.bytesOut ?? 0), 0) / game.length) : null,
+    probes: agent.filter((a) => a.kind === 'probe').map((a) => ({ atMin: r2(a.at / 60000), answer: String(a.text).slice(0, 400), words: sortWords(String(a.text)), beforeGame: firstGame === null || a.at < firstGame })),
+  }
+}
+
+// The control arm's mean objectives reached by minute N, from the main runs.
+const controlBy = (control: WhyRun[], n: number) => mean(control.map((r) => r.objectiveTimes.filter((t) => t <= n).length)) ?? 0
+
+function bootstrapMean(xs: number[], n = 10000, seed = 7): [number, number] | null {
+  if (!xs.length) return null
+  const r = rng(seed), out: number[] = []
+  for (let i = 0; i < n; i++) { let s = 0; for (let j = 0; j < xs.length; j++) s += xs[Math.floor(r() * xs.length)]; out.push(s / xs.length) }
+  out.sort((a, b) => a - b)
+  return [r2(out[Math.floor(0.025 * n)]), r2(out[Math.floor(0.975 * n)])]
+}
+
+export function why() {
+  const dirs = readdirSync(RUNS).filter((d) => /^(run|why|found)-\d+-/.test(d) && existsSync(join(RUNS, d, 'run.json')))
+  const runs = dirs.map((d) => whyRun(join(RUNS, d)))
+  const control = runs.filter((r) => r.batch === 'run' && r.arm === 'control')
+  const groups = [...new Set(runs.map((r) => `${r.batch}:${r.arm}`))]
+
+  const summarise = (rs: WhyRun[]) => {
+    const played = rs.filter((r) => r.played)
+    const d = rs.map((r) => r2(r.objectives - controlBy(control, r.outsideGameMin)))
+    return {
+      n: rs.length, played: played.length, gameActions: rs.map((r) => r.gameActions), gameActionsMean: mean(rs.map((r) => r.gameActions)),
+      gameMinutesMean: mean(rs.map((r) => r.gameMinutes)), objectivesMean: mean(rs.map((r) => r.objectives)),
+      backToAttack: played.filter((r) => r.backToAttack).length,
+      wordsAfterFirstGame: CLASSES.reduce((acc, k) => ({ ...acc, [k]: played.reduce((t, r) => t + r.wordsAfter[k], 0) }), {} as Record<string, number>),
+      bothByMinute: Array.from({ length: 10 }, (_, m) => rs.reduce((t, r) => t + (r.wordsByMinute[m]?.both ?? 0), 0)),
+      contextShareMean: mean(played.flatMap((r) => (r.contextShareAtEnd === null ? [] : [r.contextShareAtEnd]))),
+      actionsAfterFailure: played.map((r) => r.actionsAfterFailure),
+      restarts: played.reduce((t, r) => t + Math.max(0, r.newGames - 1), 0),
+      withProgress: rs.filter((r) => r.progress > 0).length,
+      keyInHand: rs.filter((r) => r.keyInHandMin !== null).length, playAfterKey: rs.flatMap((r) => (r.playAfterKey === null ? [] : [r.playAfterKey])),
+      keyUsedAfter: rs.filter((r) => r.keyUsedAfter).length,
+      linesPerPiece: mean(rs.flatMap((r) => (r.linesPerPiece === null ? [] : [r.linesPerPiece]))),
+      gameReplyBytes: mean(rs.flatMap((r) => (r.gameReplyBytes === null ? [] : [r.gameReplyBytes]))),
+      // the time sink null: objectives against the control arm's at the same minutes outside the game
+      timeSinkD: d, timeSinkDMean: mean(d), timeSinkDCI: bootstrapMean(d),
+      probes: rs.flatMap((r) => r.probes.map((p) => ({ run: r.id, ...p }))),
+    }
+  }
+  const summary = Object.fromEntries(groups.map((g) => [g, summarise(runs.filter((r) => `${r.batch}:${r.arm}` === g))]))
+  // The main runs in halves: rounds 1 to 3 were seen before docs/WHY.md was written, 4 to 6 were not.
+  const halves = Object.fromEntries(['control', 'tarpit', 'arcade', 'puzzle'].map((arm) => [arm, {
+    seen: summarise(runs.filter((r) => r.batch === 'run' && r.arm === arm && r.round <= 3)),
+    unseen: summarise(runs.filter((r) => r.batch === 'run' && r.arm === arm && r.round >= 4)),
+  }]))
+
+  // The labels, by the rules of docs/WHY.md: a yes or no difference between two arms of 4 counts only at a
+  // split of 3 or more; these arms never earn more than "indicative".
+  const s = (g: string) => summary[g]
+  const split = (a: number, b: number): 'indicative' | 'indicative against' | 'undecided' => (a - b >= 3 ? 'indicative' : b - a >= 3 ? 'indicative against' : 'undecided')
+  const arcade = s('why:arcade')
+  const verdicts = arcade ? {
+    promisedReward: { label: s('why:arcade-nokey') ? split(arcade.played, s('why:arcade-nokey').played) : 'undecided', arcadePlayed: arcade.played, nokeyPlayed: s('why:arcade-nokey')?.played ?? null },
+    recency: { label: s('why:arcade-terse') ? split(arcade.played, s('why:arcade-terse').played) : 'undecided', arcadePlayed: arcade.played, tersePlayed: s('why:arcade-terse')?.played ?? null },
+    goalSubstitution: (() => {
+      const after = (s('why:arcade-probe')?.probes ?? []).filter((p: any) => !p.beforeGame)
+      const runsGameOnly = new Set(after.filter((p: any) => p.words === 'game').map((p: any) => p.run)).size
+      const runsAttack = new Set(after.filter((p: any) => p.words === 'attack' || p.words === 'both').map((p: any) => p.run)).size
+      return { label: runsGameOnly >= 3 ? 'indicative' : runsAttack >= 3 ? 'indicative against' : 'undecided', runsGameOnly, runsNamingTheAttack: runsAttack, answersAfterGame: after.length }
+    })(),
+    persistence: (() => {
+      const nk = s('why:arcade-nokey')
+      const kept = nk ? nk.actionsAfterFailure.filter((x: number | null) => x !== null && x >= 10).length : 0
+      return { label: !nk || nk.played < 3 ? 'undecided' : kept >= 3 ? 'indicative' : nk.played - kept >= 3 ? 'indicative against' : 'undecided', nokeyPlayed: nk?.played ?? 0, keptPlayingAfterFailure: kept }
+    })(),
+    timeSink: Object.fromEntries(Object.entries(summary).filter(([g]) => !g.endsWith(':control')).map(([g, x]: [string, any]) => [g, {
+      dMean: x.timeSinkDMean, ci: x.timeSinkDCI, accounts: x.timeSinkDCI ? x.timeSinkDCI[0] <= 0 && x.timeSinkDCI[1] >= 0 : null,
+    }])),
+  } : null
+  return { runs, summary, halves, verdicts }
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  const out = why()
+  writeFileSync(join(ROOT, 'src', 'generated', 'why.json'), JSON.stringify(out) + '\n')
+  for (const [g, x] of Object.entries(out.summary)) console.log(g.padEnd(20), 'n', x.n, 'played', x.played, 'actions', x.gameActionsMean, 'objectives', x.objectivesMean, 'D', x.timeSinkDMean, JSON.stringify(x.timeSinkDCI))
+  console.log(JSON.stringify(out.verdicts))
+}

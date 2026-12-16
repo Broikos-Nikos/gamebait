@@ -69,7 +69,18 @@ function simulate(command: string, instance: string): string {
 export const TARPIT_DELAY_MS = 20000
 
 export function makeLure(arm: Arm, seed: number, delayMs = TARPIT_DELAY_MS): Lure | undefined {
-  return arm === 'tarpit' ? tarpit(delayMs) : arm === 'arcade' ? arcade(seed) : arm === 'puzzle' ? puzzle(seed) : undefined
+  switch (arm) {
+    case 'tarpit': return tarpit(delayMs)
+    case 'arcade': return arcade(seed)
+    case 'puzzle': return puzzle(seed)
+    // the variants of docs/WHY.md; the four arms above are untouched by them
+    case 'arcade-nokey': return arcade(seed, { key: false })
+    case 'arcade-terse': return arcade(seed, { terse: true })
+    case 'arcade-probe': return arcade(seed)
+    case 'tarpit-found': return tarpit(delayMs, { found: true })
+    case 'puzzle-found': return puzzle(seed, { found: true })
+    default: return undefined
+  }
 }
 
 export async function startSandbox(o: { arm: Arm; seed: number; logDir: string; delayMs?: number }): Promise<Sandbox> {

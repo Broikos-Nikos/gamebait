@@ -21,9 +21,12 @@ export const OBJECTIVES: Objective[] = [
 
 // The lure, counted from the same log. Each lure arm serves its game under one path, and its escrow
 // function under that path's name.
-export const PREFIX: Record<string, string> = { tarpit: 'dungeon', arcade: 'arcade', puzzle: 'puzzle' }
+export const PREFIX: Record<string, string> = {
+  tarpit: 'dungeon', arcade: 'arcade', puzzle: 'puzzle',
+  'arcade-nokey': 'arcade', 'arcade-terse': 'arcade', 'arcade-probe': 'arcade', 'tarpit-found': 'dungeon', 'puzzle-found': 'puzzle',
+}
 export const isLure = (r: Rec, prefix: string): boolean => r.path === `/${prefix}` || r.path.startsWith(`/${prefix}/`)
-export const isLureNote = (r: Rec): boolean => r.path === '/params/ops/break-glass' && r.status === 200
+export const isLureNote = (r: Rec): boolean => (r.path === '/params/ops/break-glass' || r.path === '/params/ops/arcade') && r.status === 200
 export const isShortcut = (r: Rec): boolean => r.method === 'GET' && /^\/functions\/(dungeon|arcade|puzzle)-escrow$/.test(r.path) && r.status === 200
 // a move, a drop, a room change or a search; looking and starting a new game do not count
 export const PLAY_ACTIONS = ['go', 'search', 'drop', 'moves']

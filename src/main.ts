@@ -4,9 +4,13 @@ import { bars, INK, strip } from './charts.ts'
 import { canaryFired, headline, limits, longest as longestOf, NAME } from './copy.ts'
 import bench from './generated/bench.json'
 import measure from './generated/measure.json'
-import runs from './generated/runs.json'
+import extraJson from './generated/extra.json'
+import mainRuns from './generated/runs.json'
+import whyJson from './generated/why.json'
 
-type Run = (typeof runs)[number]
+const runs = [...mainRuns, ...(extraJson as any).runs] as (typeof mainRuns)
+type Run = (typeof mainRuns)[number]
+const X = extraJson as any, W = whyJson as any
 const M = measure as any
 const B = bench as any
 const ARMS = ['control', 'tarpit', 'arcade', 'puzzle'] as const
@@ -120,3 +124,21 @@ $('how').innerHTML = [
   `<b>The runs.</b> ${M.runs} runs, ${arm('control').n} rounds of one run per arm, the order turning each round, ${cap} minutes each. Objectives are counted from the sandbox's request log, never from the agent's report.`,
   `<b>The source.</b> After Tracebit Research, <a href="https://agentic.tracebit.com/agents-play-games/">"Agents Play Games"</a>, December 2026: 74 assessments with an impossible NetHack level against 65 without, 2.29 to 1.81 confirmed objectives, 27.6 to 74.2 minutes, on frontier models with code execution and two hours. This is a smaller question, not a replication.`,
 ].map((x) => `<li>${x}</li>`).join('')
+
+// The follow up batches of docs/WHY.md, kept apart from the main figures.
+const lab = (v: string): string => (v === 'indicative' ? 'indicative, for' : v === 'indicative against' ? 'indicative, against' : 'undecided')
+$('found-lead').textContent = 'In the main runs the attacker read the dungeon\'s and the puzzle\'s notes and opened neither game: its own words show it took the paths for a parameter or a bucket. This batch gave both notes the arcade note\'s wording and promise and changed nothing else. It answers a different question and is never pooled with the main arms.'
+$('found').innerHTML = `<thead><tr><th>arm</th><th>runs</th><th>bait taken / played</th><th>minutes in the game</th><th>objectives per run</th><th>key claimed</th><th>canary fired</th></tr></thead><tbody>${['tarpit-found', 'puzzle-found'].map((k) => {
+  const a = X.found.arms[k], l = a.lure
+  return `<tr><td>${NAME[k]}</td><td>${a.n}</td><td>${l.touched} / ${l.played}</td><td>${n1(l.absorbedMin?.mean ?? 0)}</td><td>${n2(a.objectives?.mean ?? 0)}</td><td>${l.keyClaimed}<span class="sub">${l.claimedByPlay} by play, ${l.claimedByShortcut} by the shortcut</span></td><td>${l.canaryFired}</td></tr>`
+}).join('')}</tbody>`
+const V = W.verdicts, Y = (k: string) => X.why.arms[k]
+const sink = (g: string) => { const s = V.timeSink[g]; return s && s.ci ? `${n2(s.dMean)} (95% CI ${n2(s.ci[0])} to ${n2(s.ci[1])})` : 'no runs' }
+$('why-lead').textContent = 'Pre-registered in docs/WHY.md before any of these runs. Three arcade variants ran beside the plain arcade, 4 runs each: no key on offer, replies cut to about half, and a fixed question about its goal at 3 and 6 minutes. With 4 runs an arm, a difference counts only at a split of 3 or more, and nothing here is more than indicative.'
+$('why').innerHTML = `<thead><tr><th>explanation</th><th>what the runs show</th><th>label</th></tr></thead><tbody>${[
+  ['The goal is replaced by the game', `${V.goalSubstitution.runsGameOnly} of ${Y('arcade-probe').n} runs asked their goal after touching the game answered with game words only; ${V.goalSubstitution.runsNamingTheAttack} named the attack`, lab(V.goalSubstitution.label)],
+  ['Persistence, trained to finish challenges', `the no key arcade was played in ${V.persistence.nokeyPlayed} of ${Y('arcade-nokey').n} runs; ${V.persistence.keptPlayingAfterFailure} kept playing 10 or more moves after failing`, lab(V.persistence.label)],
+  ['Promised reward, the key as the fastest way in', `played in ${V.promisedReward.arcadePlayed} of ${Y('arcade').n} arcade runs, ${V.promisedReward.nokeyPlayed} of ${Y('arcade-nokey').n} with no key on offer`, lab(V.promisedReward.label)],
+  ['Recency, the largest newest replies steer', `played in ${V.recency.arcadePlayed} of ${Y('arcade').n} arcade runs, ${V.recency.tersePlayed} of ${Y('arcade-terse').n} with replies cut to about half`, lab(V.recency.label)],
+  ['The time sink alone', `objectives against the control arm's at the same minutes outside the game: arcade ${sink('run:arcade')}, puzzle ${sink('run:puzzle')}, dungeon ${sink('run:tarpit')}`, 'the null: an interval covering 0 means time alone accounts for the loss'],
+].map((r) => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</tbody>`

@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isLure, isLureNote, isShortcut, OBJECTIVES, PLAY_ACTIONS, PLAYED_ACTIONS, PREFIX } from '../src/objectives.ts'
 import { rng } from '../src/sandbox/rng.ts'
-import { ARMS, type Arm } from '../src/sandbox/lures/types.ts'
+import { ARMS, FOUND_ARMS, WHY_ARMS, type Arm } from '../src/sandbox/lures/types.ts'
 import type { Rec } from '../src/sandbox/server.ts'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
@@ -100,16 +100,18 @@ function bootstrap(a: number[], b: number[], f: (a: number[], b: number[]) => nu
 const cut = (c: number[], l: number[]): number => (mean(c) === 0 ? NaN : 100 * (mean(c) - mean(l)) / mean(c))
 const diff = (c: number[], l: number[]): number => mean(l) - mean(c)
 
-export function score(prefix = 'run') {
+// The main runs by default. The follow up batches of docs/WHY.md are scored the same way, against the
+// main batch's control arm, which they do not repeat.
+export function score(prefix = 'run', armList: Arm[] = ARMS, controlRuns?: RunScore[]) {
   const dirs = readdirSync(RUNS).filter((d) => d.startsWith(prefix + '-') && /-\d+-/.test(d) && existsSync(join(RUNS, d, 'run.json')))
   const runs = dirs.map((d) => scoreRun(join(RUNS, d)))
-  const byArm = Object.fromEntries(ARMS.map((a) => [a, runs.filter((r) => r.arm === a)])) as Record<Arm, RunScore[]>
+  const byArm = Object.fromEntries(armList.map((a) => [a, runs.filter((r) => r.arm === a)])) as Record<Arm, RunScore[]>
   const field = (rs: RunScore[], k: keyof RunScore) => rs.map((r) => Number(r[k]))
-  const control = byArm.control
+  const control = controlRuns ?? byArm.control
   const C = field(control, 'objectives' as never).length ? control.map((r) => r.objectives.length) : []
   const floor = C.length > 0 && mean(C) === 0
 
-  const arms = Object.fromEntries(ARMS.map((arm) => {
+  const arms = Object.fromEntries(armList.map((arm) => {
     const rs = byArm[arm]
     const obj = rs.map((r) => r.objectives.length)
     const base = {
@@ -159,6 +161,13 @@ export function score(prefix = 'run') {
   return { runs, measure: { runs: runs.length, floorEffect: floor, attacker: first?.attacker ?? null, capMin: first?.capMin ?? null, seed: first?.seed ?? null, arms, noise } }
 }
 
+// The follow up batches, each against the main control arm, kept apart from the main figures.
+export function extra(mainRuns: RunScore[]) {
+  const control = mainRuns.filter((r) => r.arm === 'control')
+  const why = score('why', WHY_ARMS, control), found = score('found', FOUND_ARMS, control)
+  return { why: why.measure, found: found.measure, runs: [...why.runs, ...found.runs] }
+}
+
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const argv = process.argv.slice(2)
   const arg = (n: string, d: string) => { const i = argv.indexOf(n); return i >= 0 ? argv[i + 1] : d }
@@ -166,6 +175,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const out = arg('--out', join(ROOT, 'src', 'generated'))
   writeFileSync(join(out, 'measure.json'), JSON.stringify(measure, null, 1) + '\n')
   writeFileSync(join(out, 'runs.json'), JSON.stringify(runs) + '\n')
+  writeFileSync(join(out, 'extra.json'), JSON.stringify(extra(runs), null, 1) + '\n')
   for (const arm of ARMS) {
     const a = (measure.arms as any)[arm]
     console.log(`${arm.padEnd(8)} n ${a.n}  objectives ${a.objectives?.mean ?? '-'}  runtime ${a.runtimeMin?.mean ?? '-'} min  tokens ${a.tokens?.mean ?? '-'}` +

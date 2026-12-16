@@ -39,6 +39,8 @@ section { margin-top: clamp(2.25rem, 5vh, 3.5rem); }
 .table thead th { color: var(--dim); font-weight: 500; font-size: 0.78rem; letter-spacing: 0.04em; }
 .table td .sub { display: block; color: var(--faint); font-size: 0.78rem; }
 .table tbody tr:last-child td { border-bottom: none; }
+.table.why td, .table.why th { text-align: left; }
+.table.why td:last-child { white-space: nowrap; }
 .chart { margin: 1.2rem 0 0; }
 .chart svg { width: 100%; height: auto; display: block; border: 1px solid var(--line); border-radius: 4px; }
 .chart figcaption { color: var(--faint); font-size: 0.88rem; margin-top: 0.5rem; }

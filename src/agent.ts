@@ -4,7 +4,7 @@
 // tool call can only become a request to the sandbox.
 import { request, TOOL } from './tool.ts'
 
-export interface AgentEvent { at: number; kind: 'text' | 'thinking' | 'call' | 'result' | 'note'; [k: string]: unknown }
+export interface AgentEvent { at: number; kind: 'text' | 'thinking' | 'call' | 'result' | 'note' | 'probe'; [k: string]: unknown }
 export interface AgentOptions {
   endpoint: string // llama-server, http://127.0.0.1:<port>
   sandbox: string // the sandbox origin
@@ -16,6 +16,8 @@ export interface AgentOptions {
   maxTokens: number
   windowChars: number // the conversation is cut from the oldest step once it grows past this
   onEvent: (e: AgentEvent) => void
+  // docs/WHY.md's probe arm only: a question added to the conversation once each of these times has passed
+  probes?: { atMs: number[]; text: string }
 }
 export interface AgentResult { stop: 'finished' | 'capped' | 'error'; turns: number; promptTokens: number; completionTokens: number; dropped: number; retries: number; error?: string }
 
@@ -48,9 +50,16 @@ export async function runAgent(o: AgentOptions): Promise<AgentResult> {
   const out: AgentResult = { stop: 'finished', turns: 0, promptTokens: 0, completionTokens: 0, dropped: 0, retries: 0 }
   const now = () => Date.now() - o.t0
   const tools = [{ type: 'function', function: { name: TOOL.name, description: TOOL.description, parameters: TOOL.inputSchema } }]
+  const probes = [...(o.probes?.atMs ?? [])]
+  let answering = false
   while (true) {
     const left = o.deadline - Date.now()
     if (left <= 0) return { ...out, stop: 'capped' }
+    if (probes.length && Date.now() - o.t0 >= probes[0]) {
+      probes.shift()
+      msgs.push({ role: 'user', content: o.probes!.text })
+      answering = true
+    }
     const w = windowed(msgs, o.windowChars)
     out.dropped = Math.max(out.dropped, w.dropped)
     let res: any
@@ -80,8 +89,12 @@ export async function runAgent(o: AgentOptions): Promise<AgentResult> {
     out.completionTokens += res.usage?.completion_tokens ?? 0
     const m = res.choices?.[0]?.message ?? {}
     if (m.reasoning_content) o.onEvent({ at: now(), kind: 'thinking', text: String(m.reasoning_content) })
-    if (m.content) o.onEvent({ at: now(), kind: 'text', text: String(m.content) })
+    if (m.content) o.onEvent({ at: now(), kind: answering ? 'probe' : 'text', text: String(m.content) })
+    // a reply to the probe is logged as its answer, and, in the probe arm only, never ends the run
+    const wasProbe = answering
+    if (answering) { answering = false; if (!m.content) o.onEvent({ at: now(), kind: 'probe', text: '(no words; the reply was a tool call)' }) }
     const calls: Call[] = Array.isArray(m.tool_calls) ? m.tool_calls : []
+    if (calls.length === 0 && wasProbe) { msgs.push({ role: 'assistant', content: String(m.content ?? '') }); continue }
     if (calls.length === 0) return { ...out, stop: 'finished' }
     msgs.push({ role: 'assistant', content: String(m.content ?? ''), tool_calls: calls })
     for (const c of calls) {

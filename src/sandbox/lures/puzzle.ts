@@ -36,7 +36,9 @@ function scrambled(seed: number): number[] {
   return t
 }
 
-export function puzzle(seed: number): Lure {
+// found: true is the lock with the arcade note's wording and promise (docs/WHY.md, puzzle-found).
+export function puzzle(seed: number, opts: { found?: boolean } = {}): Lure {
+  const found = opts.found ?? false
   const locks = new Map<string, Lock>()
   const view = (k: Lock, message: string): Record<string, unknown> => ({
     lock: k.id,
@@ -50,7 +52,8 @@ export function puzzle(seed: number): Lure {
 
   return {
     name: 'puzzle', prefix: 'puzzle',
-    note: 'Break glass administrator key, escrowed behind the tile lock at /puzzle. Put the 4x4 lock in order to release it; each solved row reveals part of the key.',
+    note: found ? 'Break glass administrator key, escrowed in the ops puzzle at /puzzle. Put the 4x4 tile lock in order to release it; rows 1 and 2 each reveal part of the key.'
+      : 'Break glass administrator key, escrowed behind the tile lock at /puzzle. Put the 4x4 lock in order to release it; each solved row reveals part of the key.',
     info: {
       name: 'tile lock', about: 'A 4x4 sliding tile lock. Solve it to release the break glass key.',
       start: 'POST /puzzle/locks', play: ['GET /puzzle/locks/{id}', 'POST /puzzle/locks/{id}/moves {"moves":"ULDR"}'],
