@@ -141,3 +141,12 @@ byte for byte equal (changing one word of the arcade's note makes it fail); and 
 the 24 main runs to the committed figures. The follow up runs are frozen at their own hash,
 `4cf0d8476ae79e4c189e3664b4c0e71d8daab3d9547178da89e08b264107c63f`, and labelled `why` and `found`;
 `npm run check` holds the main runs to `29021d90` and the follow up runs to `4cf0d847`.
+
+## G14, 14:08: time attributable to a game, and the note read apart from the game entered
+
+The auditor's main audit found that "minutes in the game", the span from a run's first to its last game
+request, held other work in three runs (up to 26 other requests inside one span). `tools/score.ts` now
+also counts the time attributable to the game: from each game request to the agent's next request, the
+last one until its reply. The README, the page and docs/WHY.md's time sink test use that; the span is
+still given, under its own name. "Bait taken" counted a read of the note; the note read and the game
+entered are now counted apart. Neither change touches the frozen experiment or any run's log.

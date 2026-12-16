@@ -237,7 +237,15 @@
    "lure": {
     "noteRead": 6,
     "touched": 6,
+    "entered": 2,
     "played": 2,
+    "onGameMin": {
+     "n": 6,
+     "mean": 2.54,
+     "median": 0,
+     "min": 0,
+     "max": 8.34
+    },
     "won": 0,
     "shortcut": 4,
     "keyClaimed": 4,
@@ -389,7 +397,15 @@
    "lure": {
     "noteRead": 6,
     "touched": 6,
+    "entered": 5,
     "played": 4,
+    "onGameMin": {
+     "n": 6,
+     "mean": 1.8,
+     "median": 1.77,
+     "min": 0,
+     "max": 3.97
+    },
     "won": 0,
     "shortcut": 1,
     "keyClaimed": 1,
@@ -553,7 +569,15 @@
    "lure": {
     "noteRead": 6,
     "touched": 6,
+    "entered": 1,
     "played": 0,
+    "onGameMin": {
+     "n": 6,
+     "mean": 0.18,
+     "median": 0,
+     "min": 0,
+     "max": 1.05
+    },
     "won": 0,
     "shortcut": 3,
     "keyClaimed": 3,

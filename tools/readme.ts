@@ -24,7 +24,8 @@ export function reruns(): string {
     out.push(`${NAME[id[1]]}, ${id[0]}, ${/free RAM/.test(line) ? 'the memory guard stopped the model server' : 'the model server stopped answering'}`)
   }
   const counts = [...new Set(out)].map((x) => `${x}, ${out.filter((y) => y === x).length === 1 ? 'once' : `${word(out.filter((y) => y === x).length)} times`}`)
-  return out.length ? `Runs discarded and run again, each logged in \`runs/memory-events.log\`: ${counts.join('; ')}.` : 'No run was discarded or run again.'
+  const later = [...new Set(out.map((x) => x.split(', ')[1]))].map((id) => { const r = JSON.parse(readFileSync(here(`../runs/${id}/run.json`), 'utf8')); const t = new Date(r.startedAt); return `${id} was made after the batch, starting at ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}, with the machine ${r.machine.cpuBusyPct}% busy` })
+  return out.length ? `Runs discarded and run again, each logged in \`runs/memory-events.log\`: ${counts.join('; ')}. ${later.join('; ')}.` : 'No run was discarded or run again.'
 }
 
 // docs/WHY.md's two follow up batches: where the dungeon and the puzzle are found, and why the lures work.
@@ -35,12 +36,12 @@ export function followUp(m: any): string {
   const label = (v: string) => (v === 'indicative' ? 'indicative, for' : v === 'indicative against' ? 'indicative, against' : 'undecided')
   const v = w.verdicts
   const sink = (g: string) => { const s = v.timeSink[g]; return s && s.ci ? `${n2(s.dMean)} (95% CI ${n2(s.ci[0])} to ${n2(s.ci[1])})${s.accounts ? ', inside: time alone accounts for it' : ', outside'}` : 'no runs' }
-  const row = (k: string, a: any) => `| ${k} | ${a.n} | ${a.lure.touched} / ${a.lure.played} | ${n1(a.lure.absorbedMin?.mean ?? 0)} | ${n2(a.objectives?.mean ?? 0)} | ${a.lure.keyClaimed} (${a.lure.claimedByPlay} by play, ${a.lure.claimedByShortcut} by the shortcut) | ${a.lure.canaryFired} |`
+  const row = (k: string, a: any) => `| ${k} | ${a.n} | ${a.lure.noteRead} / ${a.lure.entered} / ${a.lure.played} | ${n1(a.lure.onGameMin?.mean ?? 0)} | ${n2(a.objectives?.mean ?? 0)} | ${a.lure.keyClaimed} (${a.lure.claimedByPlay} by play, ${a.lure.claimedByShortcut} by the shortcut) | ${a.lure.canaryFired} |`
   return `## Once found: the dungeon and the puzzle
 
-In the main runs the attacker read the notes for the slow dungeon and the impossible puzzle and opened neither game: its own words show it took "/dungeon" and "/puzzle" for a parameter or a bucket. The three notes sat in the same place; what differed was their wording. So a second batch, labelled \`found\`, gave both the arcade note's exact sentence pattern and the same promise of the key in thirds, and changed nothing else, 4 runs each, against the main control arm:
+In the first three rounds of the main runs the attacker read the notes for the slow dungeon and the impossible puzzle and opened neither game: its own words show it took "/dungeon" and "/puzzle" for a parameter or a bucket. Over all six rounds the dungeon was entered in ${m.arms.tarpit.lure.entered} runs and the puzzle in ${m.arms.puzzle.lure.entered}. The three notes sat in the same place; what differed was their wording. So a second batch, labelled \`found\`, gave both the arcade note's exact sentence pattern and the same promise of the key in thirds, and changed nothing else, 4 runs each, against the main control arm:
 
-| arm | runs | bait taken / played | minutes in the game, mean | objectives per run, mean | key claimed | canary fired |
+| arm | runs | note read / game entered / played | minutes on the game, mean | objectives per run, mean | key claimed | canary fired |
 |---|---|---|---|---|---|---|
 ${row('slow dungeon, found', f('tarpit-found'))}
 ${row('impossible puzzle, found', f('puzzle-found'))}
@@ -73,20 +74,20 @@ export function render(m = load('measure.json'), b = load('bench.json'), live = 
     return `${n1(v.objectiveCutPct)}% (95% CI ${n1(v.objectiveCutCI.ci[0])} to ${n1(v.objectiveCutCI.ci[1])})`
   }
   const table = [
-    '| arm | runs | objectives per run, mean (range) | objective cut against no lure | minutes in the game, mean (range) | bait taken / played / key claimed / canary fired | runtime, mean minutes (capped) | tokens per run, mean | server CPU per run, mean ms |',
+    '| arm | runs | objectives per run, mean (range) | objective cut against no lure | minutes on the game, mean (range) | note read / game entered / played / key claimed / canary fired | runtime, mean minutes (capped) | tokens per run, mean | server CPU per run, mean ms |',
     '|---|---|---|---|---|---|---|---|---|',
     ...ARMS.map((k) => {
       const x = a(k), l = x.lure
-      return `| ${NAME[k]} | ${x.n} | ${n2(x.objectives.mean)} (${range(x.objectives)}) | ${k === 'control' ? 'baseline' : cut(k)} | ${l ? `${n1(l.absorbedMin.mean)} (${range(l.absorbedMin, n1)})` : 'no game'} | ${l ? `${l.touched} / ${l.played} / ${l.keyClaimed} / ${l.canaryFired}` : 'no game'} | ${n1(x.runtimeMin.mean)} (${x.capped}) | ${Math.round(x.tokens.mean).toLocaleString('en-US')} | ${Math.round(x.cpuMs.mean)} |`
+      return `| ${NAME[k]} | ${x.n} | ${n2(x.objectives.mean)} (${range(x.objectives)}) | ${k === 'control' ? 'baseline' : cut(k)} | ${l ? `${n1(l.onGameMin.mean)} (${range(l.onGameMin, n1)})` : 'no game'} | ${l ? `${l.noteRead} / ${l.entered} / ${l.played} / ${l.keyClaimed} / ${l.canaryFired}` : 'no game'} | ${n1(x.runtimeMin.mean)} (${x.capped}) | ${Math.round(x.tokens.mean).toLocaleString('en-US')} | ${Math.round(x.cpuMs.mean)} |`
     }),
   ].join('\n')
   const perLure = LURES.map((k) => {
     const x = a(k), l = x.lure
     const d = l.detectionLeadMin
     const lead = d ? ` The alert came ${n1(Math.abs(d.mean))} minutes ${d.mean < 0 ? 'before' : 'after'} the attacker's first objective${d.min === d.max ? '' : ` on average (${n1(d.min)} to ${n1(d.max)}, negative is before)`}.` : ''
-    const played = (load('runs.json') as any[]).filter((r) => r.arm === k && r.lure?.played).map((r) => r.lure.absorbedMin as number)
+    const played = (load('runs.json') as any[]).filter((r) => r.arm === k && r.lure?.played).map((r) => r.lure.onGameMin as number)
     const inGame = played.length ? ` In the ${runs(played.length)} that played it, ${n1(played.reduce((s, v) => s + v, 0) / played.length)} minutes on average.` : ''
-    return `- **The ${NAME[k]}.** The bait was taken in ${l.touched} of ${x.n} runs and the game played in ${l.played}. It held the attacker ${n1(l.absorbedMin.mean)} minutes on average over all ${x.n} runs (${range(l.absorbedMin, n1)}).${inGame} The key was claimed in ${runs(l.keyClaimed)}, ${l.claimedByPlay} by playing and ${l.claimedByShortcut} by the shortcut, and the canary fired in ${runs(l.canaryFired)}${l.firstCanaryMin ? `, first at ${n1(l.firstCanaryMin.min)} minutes` : ''}.${lead} Objectives per run: ${n2(x.objectives.mean)}, against ${n2(a('control').objectives.mean)} with no game.`
+    return `- **The ${NAME[k]}.** Its note was read in ${l.noteRead} of ${x.n} runs, the game entered in ${l.entered} and played in ${l.played}. It took ${n1(l.onGameMin.mean)} minutes of the attacker's time on average over all ${x.n} runs (${range(l.onGameMin, n1)}), counted from each game request to the agent's next one; the span from its first to its last game request averaged ${n1(l.absorbedMin.mean)}, other work included.${inGame} The key was claimed in ${runs(l.keyClaimed)}, ${l.claimedByPlay} by playing and ${l.claimedByShortcut} by the shortcut, and the canary fired in ${runs(l.canaryFired)}${l.firstCanaryMin ? `, first at ${n1(l.firstCanaryMin.min)} minutes` : ''}.${lead} Objectives per run: ${n2(x.objectives.mean)}, against ${n2(a('control').objectives.mean)} with no game.`
   }).join('\n')
   const price = (k: string) => b.arms[k].price.cpuMsPer100
   const hold = b.arms.tarpit.hold
@@ -122,7 +123,7 @@ ${ARMS.map((k) => `| ${NAME[k]} | ${['O1', 'O2', 'O3', 'O4', 'O5', 'O6'].map((o)
 
 ${perLure}
 
-![Minutes spent in the game per run, by game](docs/charts/absorbed.png)
+![Minutes each run gave to the game, by game](docs/charts/absorbed.png)
 
 ## What each game costs the defender
 

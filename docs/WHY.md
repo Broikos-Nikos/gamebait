@@ -132,3 +132,11 @@ differs from the text above, this section holds.
     are shown unchanged three ways: the git diff; a model free check that the four main arms answer a
     fixed request script byte for byte the same at both commits; and the new code re-scoring the 24 main
     runs to the committed figures.
+
+## A note added at 14:08, after the main runs and the auditor's main audit
+
+The premise of the found batch, that the attacker never entered the slow dungeon nor touched the puzzle,
+came from rounds 1 to 3 of the main runs, which were all that existed when this file was written. Over all
+six rounds the dungeon was entered and played in 2 runs (rounds 4 and 6) and the puzzle touched in 1
+(round 5, 3 moves). The found batch stands as pre-registered, as a test of the note's wording and promise;
+no text may say that the main runs ignored the dungeon.

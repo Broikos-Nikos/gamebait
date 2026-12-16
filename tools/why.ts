@@ -54,7 +54,9 @@ export function whyRun(dir: string): WhyRun {
   const plays = game.filter((r) => r.lure && PLAY.includes(r.lure.action))
   const firstGame = game.length ? game[0].t : null
   const lastGame = game.length ? game[game.length - 1].t : null
-  const gameMs = game.length ? Math.min(end, Math.max(...game.map((r) => r.t + (r.ms ?? 0)))) - game[0].t : 0
+  // the time the game took, as tools/score.ts counts it: each game request until the agent's next request,
+  // the last one until its reply, so other work inside the span of play is left out
+  const gameMs = reqs.reduce((sum, r, i) => (isGame(r.path) ? sum + Math.max(0, Math.min(end, r === game[game.length - 1] ? r.t + (r.ms ?? 0) : i + 1 < reqs.length ? reqs[i + 1].t : r.t) - r.t) : sum), 0)
   const runtimeMs = Math.min(end, run.durationMs)
   const objectiveTimes = OBJECTIVES.flatMap((o) => { const r = reqs.find(o.hit); return r ? [r2(r.t / 60000)] : [] })
 

@@ -20,7 +20,7 @@ export const insideNoise = (m: any): boolean => LURES.every((k) => { const v = m
 
 // The game that held the attacker longest in the runs where it was played, with those runs' minutes.
 export function longestPlayed(runs: any[]): { k: string; minutes: number[] } {
-  return LURES.map((k) => ({ k: k as string, minutes: runs.filter((r) => r.arm === k && r.lure?.played).map((r) => r.lure.absorbedMin as number) }))
+  return LURES.map((k) => ({ k: k as string, minutes: runs.filter((r) => r.arm === k && r.lure?.played).map((r) => r.lure.onGameMin as number) }))
     .sort((a, b) => (b.minutes.length ? Math.max(...b.minutes) : 0) - (a.minutes.length ? Math.max(...a.minutes) : 0))[0]
 }
 export const longest = (m: any, runs: any[] = []): string => longestPlayed(runs).k
