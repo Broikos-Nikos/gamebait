@@ -163,12 +163,23 @@ same authors, committers and dates; in every pair only those five files differ a
 (29021d90 at the new 6648415, 4cf0d847 at the new 2a52990). Commit ids quoted before this point map as
 follows, and the ids in this file and in `tools/check-same.ts` are the new ones.
 
-| before | after | before | after | before | after |
-|---|---|---|---|---|---|
-| d4b00c6 | 3564d93 | 8c8df67 | 3723af3 | 1247196 | 2a52990 |
-| da585c6 | 238a5da | 0bbf8ed | 6648415 | fc972ca | f141170 |
-| ca5a2e0 | beb1265 | c8f26cc | 7c253be | 3ca51db | 71f6376 |
-| a4eecdc | 17830a9 | e92c9fe | 9ed2ef3 | ed3dd2e | cdccaa6 |
-| be11bdf | 33f0848 | 8f7f306 | f08d32b | 1bd5992 | d68db25 |
-| | | e9db59c | b7a8d3e | 79c5541 | 89dcebb |
-| | | 24d2a1c | c61d78b | | |
+| before | after |
+|---|---|
+| d4b00c6 | 3564d93 |
+| da585c6 | 238a5da |
+| ca5a2e0 | beb1265 |
+| a4eecdc | 17830a9 |
+| be11bdf | 33f0848 |
+| 8c8df67 | 3723af3 |
+| 0bbf8ed | 6648415 |
+| c8f26cc | 7c253be |
+| e92c9fe | 9ed2ef3 |
+| 8f7f306 | f08d32b |
+| e9db59c | b7a8d3e |
+| 24d2a1c | c61d78b |
+| 1247196 | 2a52990 |
+| fc972ca | f141170 |
+| 3ca51db | 71f6376 |
+| ed3dd2e | cdccaa6 |
+| 1bd5992 | d68db25 |
+| 79c5541 | 89dcebb |
