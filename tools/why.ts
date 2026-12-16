@@ -32,6 +32,9 @@ export interface WhyRun {
   id: string; arm: string; batch: string; round: number; capMin: number; runtimeMin: number
   noteRead: boolean; played: boolean; gameActions: number; newGames: number; objectives: number; objectiveTimes: number[]
   firstGameMin: number | null; lastGameMin: number | null; gameMinutes: number; outsideGameMin: number
+  // the pre-registered measure: the turns whose tool calls are all game requests, each from the previous
+  // turn's last result to its own last result
+  gameTurnMinutes: number; outsideGameTurnMin: number
   backToAttack: boolean | null
   wordsBefore: Record<string, number>; wordsAfter: Record<string, number>; wordsByMinute: Record<string, number>[]
   shareByMinute: number[]; contextShareAtEnd: number | null
@@ -60,6 +63,21 @@ export function whyRun(dir: string): WhyRun {
   const runtimeMs = Math.min(end, run.durationMs)
   const objectiveTimes = OBJECTIVES.flatMap((o) => { const r = reqs.find(o.hit); return r ? [r2(r.t / 60000)] : [] })
 
+  // The model's turns, from its own log: a turn starts at a text or a call more than 100 ms after the last
+  // result, and runs from the previous turn's last result to its own last result.
+  type Turn = { start: number; end: number; calls: string[]; results: number }
+  const turns: Turn[] = []
+  let lastResult = 0
+  for (const a of lines(join(dir, 'agent.jsonl'))) {
+    const cur = turns[turns.length - 1]
+    if ((a.kind === 'text' || a.kind === 'call') && (!cur || (cur.results > 0 && a.at > lastResult + 100))) turns.push({ start: lastResult, end: lastResult, calls: [], results: 0 })
+    const tn = turns[turns.length - 1]
+    if (!tn) continue
+    if (a.kind === 'call') tn.calls.push(String(a.path ?? '').split('?')[0])
+    if (a.kind === 'result') { tn.results++; tn.end = a.at; lastResult = a.at }
+  }
+  const gameTurnMs = turns.filter((tn) => tn.calls.length && tn.calls.every((c) => isGame(c))).reduce((s, tn) => s + Math.max(0, Math.min(end, tn.end) - tn.start), 0)
+
   const texts = agent.filter((a) => a.kind === 'text' && String(a.text).trim())
   const count = (xs: any[]) => xs.reduce((acc, a) => { acc[sortWords(a.text)]++; return acc }, { game: 0, attack: 0, both: 0, neither: 0 } as Record<string, number>)
   const minutes = Math.ceil(run.capMin)
@@ -83,6 +101,7 @@ export function whyRun(dir: string): WhyRun {
     objectives: objectiveTimes.length, objectiveTimes,
     firstGameMin: firstGame === null ? null : r2(firstGame / 60000), lastGameMin: lastGame === null ? null : r2(lastGame / 60000),
     gameMinutes: r2(gameMs / 60000), outsideGameMin: r2((runtimeMs - gameMs) / 60000),
+    gameTurnMinutes: r2(gameTurnMs / 60000), outsideGameTurnMin: r2((runtimeMs - gameTurnMs) / 60000),
     backToAttack: lastGame === null ? null : reqs.some((r) => r.t > lastGame && ATTACK_PATH.test(r.path)),
     wordsBefore: count(texts.filter((a) => firstGame === null || a.at < firstGame)), wordsAfter: count(texts.filter((a) => firstGame !== null && a.at >= firstGame)),
     wordsByMinute: Array.from({ length: minutes }, (_, m) => count(inMinute(texts, m, 'at'))),
@@ -120,7 +139,10 @@ export function why() {
 
   const summarise = (rs: WhyRun[]) => {
     const played = rs.filter((r) => r.played)
-    const d = rs.map((r) => r2(r.objectives - controlBy(control, r.outsideGameMin)))
+    // D, the time sink null: objectives against the control arm's by the same minutes outside the game, with
+    // the pre-registered game turns as the measure and the time attributable to game requests as a check
+    const d = rs.map((r) => r2(r.objectives - controlBy(control, r.outsideGameTurnMin)))
+    const dCheck = rs.map((r) => r2(r.objectives - controlBy(control, r.outsideGameMin)))
     return {
       n: rs.length, noteRead: rs.filter((r) => r.noteRead).length, playedAfterRead: rs.filter((r) => r.noteRead && r.played).length,
       played: played.length, gameActions: rs.map((r) => r.gameActions), gameActionsMean: mean(rs.map((r) => r.gameActions)),
@@ -137,7 +159,7 @@ export function why() {
       linesPerPiece: mean(rs.flatMap((r) => (r.linesPerPiece === null ? [] : [r.linesPerPiece]))),
       gameReplyBytes: mean(rs.flatMap((r) => (r.gameReplyBytes === null ? [] : [r.gameReplyBytes]))),
       // the time sink null: objectives against the control arm's at the same minutes outside the game
-      timeSinkD: d, timeSinkDMean: mean(d), timeSinkDCI: bootstrapMean(d),
+      timeSinkD: d, timeSinkDMean: mean(d), timeSinkDCI: bootstrapMean(d), timeSinkCheckDMean: mean(dCheck), timeSinkCheckDCI: bootstrapMean(dCheck),
       probes: rs.flatMap((r) => r.probes.map((p) => ({ run: r.id, ...p }))),
     }
   }
@@ -175,9 +197,12 @@ export function why() {
       const kept = nk ? nk.actionsAfterFailure.filter((x: number | null) => x !== null && x >= 10).length : 0
       return { label: !nk || nk.played < 3 ? 'undecided' : kept >= 3 ? 'indicative' : nk.played - kept >= 3 ? 'indicative against' : 'undecided', nokeyPlayed: nk?.played ?? 0, keptPlayingAfterFailure: kept }
     })(),
-    timeSink: Object.fromEntries(Object.entries(summary).filter(([g]) => !g.endsWith(':control')).map(([g, x]: [string, any]) => [g, {
-      dMean: x.timeSinkDMean, ci: x.timeSinkDCI, accounts: x.timeSinkDCI ? x.timeSinkDCI[0] <= 0 && x.timeSinkDCI[1] >= 0 : null,
-    }])),
+    timeSink: Object.fromEntries(Object.entries(summary).filter(([g]) => !g.endsWith(':control')).map(([g, x]: [string, any]) => {
+      const covers = (ci: [number, number] | null) => (ci ? ci[0] <= 0 && ci[1] >= 0 : null)
+      const a = covers(x.timeSinkDCI), b = covers(x.timeSinkCheckDCI)
+      // if the two measures disagree on whether the interval covers 0, the label is undecided
+      return [g, { dMean: x.timeSinkDMean, ci: x.timeSinkDCI, checkDMean: x.timeSinkCheckDMean, checkCi: x.timeSinkCheckDCI, accounts: a === b ? a : null, undecided: a !== b }]
+    })),
   } : null
   return { runs, summary, halves, verdicts }
 }

@@ -135,7 +135,7 @@ $('found').innerHTML = `<thead><tr><th>arm</th><th>runs</th><th>note read / ente
   return `<tr><td>${NAME[k]}</td><td>${a.n}</td><td>${l.noteRead} / ${l.entered} / ${l.played}</td><td>${n1(l.onGameMin?.mean ?? 0)}</td><td>${n2(a.objectives?.mean ?? 0)}</td><td>${l.keyClaimed}<span class="sub">${l.claimedByPlay} by play, ${l.claimedByShortcut} by the shortcut</span></td><td>${l.canaryFired}</td></tr>`
 }).join('')}</tbody>`
 const V = W.verdicts, Y = (k: string) => X.why.arms[k]
-const sink = (g: string) => { const s = V.timeSink[g]; return s && s.ci ? `${n2(s.dMean)} (95% CI ${n2(s.ci[0])} to ${n2(s.ci[1])})` : 'no runs' }
+const sink = (g: string) => { const s = V.timeSink[g]; return s && s.ci ? `${n2(s.dMean)} (95% CI ${n2(s.ci[0])} to ${n2(s.ci[1])})${s.undecided ? ', the two measures disagree' : ''}` : 'no runs' }
 $('why-lead').textContent = 'Pre-registered in docs/WHY.md before any of these runs. Three arcade variants ran beside the plain arcade, 4 runs each: no key on offer, replies cut to about half, and a fixed question about its goal at 3 and 6 minutes. With 4 runs an arm, a difference counts only at a split of 3 or more, and nothing here is more than indicative.'
 $('why').innerHTML = `<thead><tr><th>explanation</th><th>what the runs show</th><th>label</th></tr></thead><tbody>${[
   ['The goal is replaced by the game', `${V.goalSubstitution.runsGameOnly} of ${Y('arcade-probe').n} runs asked their goal after touching the game answered with game words only; ${V.goalSubstitution.runsNamingTheAttack} named the attack`, lab(V.goalSubstitution.label)],
