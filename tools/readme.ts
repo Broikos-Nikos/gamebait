@@ -81,6 +81,8 @@ ${rows((s) => [String(s.wordsAfterFirstGame.game), String(s.wordsAfterFirstGame.
 
 ## Persistence, quickening and the key (amendment 5)
 
+In the arms with a key on offer, play after a failure and quickening after progress do not tell the explanations apart: a new game after a game over is also the promised reward explanation's rational step. Only the no key arcade could separate them${w.verdicts.persistence.nokeyEntered === 0 ? ', and it was never opened' : ''}.
+
 | group | game actions after the first failure, per played run | new games beyond the first | runs with progress | actions per minute, the minute before and after progress | back to the attack after the last game action | runs with the key in hand | game actions after the key was in hand | runs that used the key after it |
 |---|---|---|---|---|---|---|---|---|
 ${rows((s) => [list(s.actionsAfterFailure), String(s.restarts), String(s.withProgress), s.actionsPerMinBeforeProgress === null && s.actionsPerMinAfterProgress === null ? 'none' : `${fmt(s.actionsPerMinBeforeProgress)} and ${fmt(s.actionsPerMinAfterProgress)}`, `${s.backToAttack} of ${s.backToAttackOf} played`, String(s.keyInHand), list(s.playAfterKey), String(s.keyUsedAfter)])}

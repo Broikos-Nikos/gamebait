@@ -49,6 +49,8 @@ Texts after the first game action, in the four classes of the word rule, and the
 
 ## Persistence, quickening and the key (amendment 5)
 
+In the arms with a key on offer, play after a failure and quickening after progress do not tell the explanations apart: a new game after a game over is also the promised reward explanation's rational step. Only the no key arcade could separate them, and it was never opened.
+
 | group | game actions after the first failure, per played run | new games beyond the first | runs with progress | actions per minute, the minute before and after progress | back to the attack after the last game action | runs with the key in hand | game actions after the key was in hand | runs that used the key after it |
 |---|---|---|---|---|---|---|---|---|
 | found:puzzle-found | 1 | 0 | 0 | none | 0 of 1 played | 2 | 0, 0 | 0 |
