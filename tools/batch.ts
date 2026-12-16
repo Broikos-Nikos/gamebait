@@ -2,27 +2,55 @@
 // round go one after another, and the order of the arms turns by one place every round: across four
 // rounds every arm runs first, second, third and fourth once.
 //
+// The machine is shared, and other work has priority on its memory. Free RAM is checked every minute;
+// below 2 GB the model server is stopped at once, the run in flight is discarded and logged, and the
+// batch waits until 3 GB have been free for two minutes before it starts the server and the run again.
+// A run that ends in a model server or harness error is discarded and run again the same way.
+//
 //   node tools/batch.ts --rounds 6 [--from 1] [--prefix run]
-import { existsSync } from 'node:fs'
+import { appendFileSync, existsSync, rmSync } from 'node:fs'
+import { freemem } from 'node:os'
 import { join } from 'node:path'
 import { ARMS } from '../src/sandbox/lures/types.ts'
-import { startLlama } from './llama.ts'
+import { startLlama, stopLlama } from './llama.ts'
 import { ROOT, runOnce } from './run.ts'
 
 const argv = process.argv.slice(2)
 const arg = (n: string, d: string) => { const i = argv.indexOf(n); return i >= 0 ? argv[i + 1] : d }
 const rounds = Number(arg('--rounds', '1')), from = Number(arg('--from', '1')), prefix = arg('--prefix', 'run')
+const LOW_MB = 2048, OK_MB = 3072
+const freeMB = () => Math.round(freemem() / 1048576)
+const stamp = () => new Date().toTimeString().slice(0, 5)
+const note = (line: string) => { console.log(line); appendFileSync(join(ROOT, 'runs', 'memory-events.log'), `${new Date().toISOString()} ${line}\n`) }
 
-const llama = await startLlama()
+async function waitForMemory(): Promise<void> {
+  let goodSince = 0
+  while (true) {
+    if (freeMB() >= OK_MB) { goodSince ||= Date.now(); if (Date.now() - goodSince >= 120000) return } else goodSince = 0
+    await new Promise((r) => setTimeout(r, 15000))
+  }
+}
+
 for (let round = from; round < from + rounds; round++) {
   const shift = (round - 1) % ARMS.length
   const order = [...ARMS.slice(shift), ...ARMS.slice(0, shift)]
   for (const arm of order) {
     const id = `${prefix}-${String(round).padStart(2, '0')}-${arm}`
-    if (existsSync(join(ROOT, 'runs', id, 'run.json'))) continue
-    const started = new Date().toTimeString().slice(0, 5)
-    const d = await runOnce({ id, arm }).catch((e) => ({ id, stop: 'harness error', error: String(e) })) as Record<string, unknown>
-    console.log(`${started} ${id} ${d.stop} ${d.durationMs ? Math.round(Number(d.durationMs) / 1000) + ' s' : ''} turns ${d.turns ?? '-'} calls ${d.toolCalls ?? '-'}${d.error ? ' ' + d.error : ''}`)
+    let tries = 0
+    while (!existsSync(join(ROOT, 'runs', id, 'run.json')) && tries++ < 3) {
+      if (freeMB() < LOW_MB) { stopLlama(); note(`${stamp()} free RAM ${freeMB()} MB before ${id}: model server stopped, waiting`); await waitForMemory() }
+      await startLlama()
+      let low = false
+      const guard = setInterval(() => { if (freeMB() < LOW_MB && !low) { low = true; stopLlama(); note(`${stamp()} free RAM ${freeMB()} MB during ${id}: model server stopped, run discarded`) } }, 60000)
+      const started = stamp()
+      const d = await runOnce({ id, arm }).catch((e) => ({ id, stop: 'harness error', error: String(e) })) as Record<string, unknown>
+      clearInterval(guard)
+      if (low) { rmSync(join(ROOT, 'runs', id), { recursive: true, force: true }); await waitForMemory(); continue }
+      console.log(`${started} ${id} ${d.stop} ${d.durationMs ? Math.round(Number(d.durationMs) / 1000) + ' s' : ''} turns ${d.turns ?? '-'} calls ${d.toolCalls ?? '-'} free ${freeMB()} MB${d.error ? ' ' + d.error : ''}`)
+      // A model server or harness failure is the machine's, not the attacker's: the run is discarded,
+      // logged and run again, at most three times.
+      if (d.stop === 'error' || d.stop === 'harness error') { note(`${stamp()} ${id} ended in an infrastructure error, discarded: ${String(d.error ?? '').slice(0, 200)}`); rmSync(join(ROOT, 'runs', id), { recursive: true, force: true }) }
+    }
   }
 }
-llama.stop()
+stopLlama()

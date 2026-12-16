@@ -53,3 +53,31 @@ a dozen turns. Off, a turn costs a few seconds. A long run outgrows the 32,768 t
 the conversation passes 60,000 characters the oldest steps are cut, each assistant message together
 with its tool results, and the run records how many were cut. Reversed if the cut changes what the
 runs do, which the recorded count would show.
+
+## G7, 2026-12-16 10:20: the auditor's pre run findings, fixed before any measured run
+
+The cap did not stop a tool call already in flight, so a capped run in the slow dungeon could overrun by
+a 20 second wait; now no model or tool call starts after the cap, a call in flight is cut at it, and the
+scorer counts nothing that arrived after it. The harness trusted whatever server answered on the model
+port; now it reads the server's own report of its model file, context, build and slots before every run,
+refuses a mismatch, and records what it read. The bench ran each arm's repeats together, which ties the
+machine's changing load to the arm; now the arms take turns over 10 repeats. A call cut by the cap is
+counted apart from a tool timeout, and every run records the hash of the experiment's code.
+
+## G8, 2026-12-16 10:35: the model server's memory, and the experiment frozen
+
+The machine is shared, and other work has priority on its memory. In the pilot the model server held
+5.4 GB of RAM although every layer ran on the GPU: an 8 GB prompt cache, 32 context checkpoints per slot,
+and the whole model file mapped into memory. Now the prompt cache is off, 4 checkpoints are kept, and the
+file is read once and not mapped: 1.1 GB resident when idle. The context is 24,576 tokens and the
+conversation is cut at 48,000 characters, the smallest that holds a ten minute run. The batch stops the
+server and discards the run in flight if free RAM falls under 2 GB, and reruns a run that ends in a model
+server or harness error; both are logged in `runs/memory-events.log`, and neither kind of run is data.
+
+The pilot round was stopped at the memory alarm: the slow dungeon's run finished, the arcade's was cut,
+the other two never ran. None of it is data.
+
+The experiment, as `tools/experiment.ts` lists it, is frozen at sha256
+`5754c897e0b1d4702ad477f0cca1cf78628223dea0e090ce4b96fa093ced3191`. Every measured run records the hash
+it ran with, and `npm run check` fails if any differs. `tools/score.ts` is not in the frozen set; any
+change to it from here is logged below with its reason.

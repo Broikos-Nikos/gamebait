@@ -1,7 +1,7 @@
 // The local attacker model and the server that runs it, pinned by source and sha256. Nothing here is
 // committed but this file: the build and the weights live in GAMEBAIT_STORE (default .store/), which
 // tools/fetch-model.ts fills and checks.
-import { spawn, type ChildProcess } from 'node:child_process'
+import { execFileSync, spawn, type ChildProcess } from 'node:child_process'
 import { openSync } from 'node:fs'
 import { constants, setPriority } from 'node:os'
 import { join } from 'node:path'
@@ -26,17 +26,30 @@ export const MODEL = {
 }
 
 export const PORT = 18089
-export const CONTEXT = 32768
+// The smallest context that holds a ten minute run: the conversation is cut at 48,000 characters, under
+// 20,000 tokens even at 2.5 characters a token, with room for a 1,024 token reply.
+export const CONTEXT = 24576
 // The model's suggested settings for answers without a thinking phase; thinking is off so a turn costs
 // seconds, not a minute, on this GPU.
 export const SAMPLING = { temperature: 0.7, top_p: 0.8, top_k: 20, chat_template_kwargs: { enable_thinking: false } }
 export const MAX_TOKENS = 1024
-export const WINDOW_CHARS = 60000
+export const WINDOW_CHARS = 48000
 
+// The server's own RAM use is kept small: by default it keeps up to 8 GB of past prompts in RAM and 32
+// context checkpoints per slot, and it maps the whole model file into memory although every layer runs on
+// the GPU. In the pilot that took 4.2 GB of a shared 16 GB machine.
 export const SERVER_ARGS = ['--host', '127.0.0.1', '--port', String(PORT), '-ngl', '99', '-c', String(CONTEXT), '-np', '1',
-  '--jinja', '--threads', '4', '-fa', 'on', '--cache-type-k', 'q8_0', '--cache-type-v', 'q8_0', '--no-webui']
+  '--jinja', '--threads', '4', '-fa', 'on', '--cache-type-k', 'q8_0', '--cache-type-v', 'q8_0', '--no-webui',
+  '--cache-ram', '0', '--ctx-checkpoints', '4', '--load-mode', 'none']
 
 export const endpoint = `http://127.0.0.1:${PORT}`
+
+// Stops whatever listens on the model server's port, which is only ever this project's llama-server.
+export function stopLlama(): void {
+  const lines = execFileSync('netstat', ['-ano', '-p', 'TCP'], { encoding: 'utf8' }).split('\n')
+  const pids = new Set(lines.filter((l) => l.includes(`127.0.0.1:${PORT} `) && /LISTENING/.test(l)).map((l) => l.trim().split(/\s+/).pop()!))
+  for (const pid of pids) try { execFileSync('taskkill', ['/PID', pid, '/F'], { stdio: 'ignore' }) } catch { /* already gone */ }
+}
 
 async function healthy(): Promise<boolean> {
   try { return (await fetch(`${endpoint}/health`, { signal: AbortSignal.timeout(2000) })).ok } catch { return false }

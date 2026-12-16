@@ -3,7 +3,7 @@
 // to runs/<id>/. The model server must be up (tools/llama.ts); a batch starts it once for all runs.
 //
 //   node tools/run.ts --arm tarpit --id tarpit-01 [--cap 10]
-import { fork, type ChildProcess } from 'node:child_process'
+import { execFileSync, fork, type ChildProcess } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { appendFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { constants, cpus, freemem, setPriority } from 'node:os'
@@ -26,13 +26,22 @@ const sha = (s: string): string => createHash('sha256').update(s).digest('hex').
 const scrub = (s: string): string => s.replace(/[A-Za-z]:\\[^\s"']+/g, '<path>').replace(/\/[a-z]\/Users\/[^\s"']+/gi, '<path>')
 const clip = (s: string, n: number): string => (s.length > n ? s.slice(0, n) + ' (cut)' : s)
 
-// The machine's CPU load over one second, and its free memory, when a run starts.
-async function machineLoad(): Promise<{ cpuBusyPct: number; freeMemMB: number }> {
+// The model server's resident memory, read from the process list, in MB.
+function llamaMB(): number | null {
+  try {
+    const row = execFileSync('tasklist', ['/FI', 'IMAGENAME eq llama-server.exe', '/FO', 'CSV', '/NH'], { encoding: 'utf8' }).trim().split('\n')[0]
+    const kb = Number((row.split('","')[4] ?? '').replace(/[^0-9]/g, ''))
+    return kb ? Math.round(kb / 1024) : null
+  } catch { return null }
+}
+
+// The machine's CPU load over one second, its free memory, and the model server's memory, when a run starts.
+async function machineLoad(): Promise<{ cpuBusyPct: number; freeMemMB: number; llamaMB: number | null }> {
   const snap = () => cpus().reduce((a, c) => { const t = c.times; a.idle += t.idle; a.total += t.user + t.nice + t.sys + t.idle + t.irq; return a }, { idle: 0, total: 0 })
   const a = snap()
   await new Promise((r) => setTimeout(r, 1000))
   const b = snap()
-  return { cpuBusyPct: Math.round(1000 * (1 - (b.idle - a.idle) / (b.total - a.total))) / 10, freeMemMB: Math.round(freemem() / 1048576) }
+  return { cpuBusyPct: Math.round(1000 * (1 - (b.idle - a.idle) / (b.total - a.total))) / 10, freeMemMB: Math.round(freemem() / 1048576), llamaMB: llamaMB() }
 }
 
 const message = <T>(child: ChildProcess, type: string): Promise<T> =>
