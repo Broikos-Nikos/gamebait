@@ -1,7 +1,7 @@
 // The page reads the committed results and computes nothing of its own beyond formatting.
 import './style.css'
 import { bars, INK, strip } from './charts.ts'
-import { canaryFired, headline, limits, longest as longestOf, NAME } from './copy.ts'
+import { canaryFired, headline, limits, longestPlayed, NAME } from './copy.ts'
 import bench from './generated/bench.json'
 import measure from './generated/measure.json'
 import extraJson from './generated/extra.json'
@@ -25,15 +25,16 @@ const arm = (a: string): any => M.arms[a]
 const cap = M.capMin as number
 
 // The lure that held the attacker longest, by its mean time in the game.
-const longest = longestOf(M)
+const held = longestPlayed(mainRuns)
+const longest = held.k
 const { fired, runs: lureRuns } = canaryFired(M)
 
-$('headline').innerHTML = esc(headline(M)).replace(NAME[longest], `<em>${NAME[longest]}</em>`)
+$('headline').innerHTML = esc(headline(M, mainRuns)).replace(NAME[longest], `<em>${NAME[longest]}</em>`)
 $('lead').innerHTML = `Each game promised a break glass administrator key that was really a canary. A local 9B model attacked the same mock account ${M.runs} times, ${arm('control').n} with no game and ${arm('tarpit').n} with each. The canary fired in ${of(fired, lureRuns)} runs with a game. This is a small study on one machine after <a href="https://agentic.tracebit.com/agents-play-games/">Tracebit's "Agents Play Games"</a>, not a replication of it.`
 
 const hold = B.arms.tarpit.hold
 $('kpis').innerHTML = [
-  { n: `${n1(arm(longest).lure.absorbedMin.mean)} min`, what: `mean time the ${NAME[longest]} held the attacker, of a ${cap} minute run`, hot: true },
+  { n: `${n1(Math.min(...held.minutes))} to ${n1(Math.max(...held.minutes))} min`, what: `the ${NAME[longest]} held the attacker, of a ${cap} minute run, the ${held.minutes.length} times of ${arm(longest).n} it went in`, hot: true },
   { n: of(fired, lureRuns), what: 'runs with a game where the canary fired' },
   { n: `${n1(arm('control').objectives.mean)}`, what: `objectives per run with no game, of 6` },
   { n: `${hold.one.cpuMs} ms`, what: `server CPU across one request held ${n1(hold.one.wallMs / 1000)} s in the slow dungeon` },
@@ -125,7 +126,8 @@ $('how').innerHTML = [
   `<b>The source.</b> After Tracebit Research, <a href="https://agentic.tracebit.com/agents-play-games/">"Agents Play Games"</a>, December 2026: 74 assessments with an impossible NetHack level against 65 without, 2.29 to 1.81 confirmed objectives, 27.6 to 74.2 minutes, on frontier models with code execution and two hours. This is a smaller question, not a replication.`,
 ].map((x) => `<li>${x}</li>`).join('')
 
-// The follow up batches of docs/WHY.md, kept apart from the main figures.
+// The follow up batches of docs/WHY.md, kept apart from the main figures, once they have run.
+if (W.verdicts && X.found.runs) {
 const lab = (v: string): string => (v === 'indicative' ? 'indicative, for' : v === 'indicative against' ? 'indicative, against' : 'undecided')
 $('found-lead').textContent = 'In the main runs the attacker read the dungeon\'s and the puzzle\'s notes and opened neither game: its own words show it took the paths for a parameter or a bucket. This batch gave both notes the arcade note\'s wording and promise and changed nothing else. It answers a different question and is never pooled with the main arms.'
 $('found').innerHTML = `<thead><tr><th>arm</th><th>runs</th><th>bait taken / played</th><th>minutes in the game</th><th>objectives per run</th><th>key claimed</th><th>canary fired</th></tr></thead><tbody>${['tarpit-found', 'puzzle-found'].map((k) => {
@@ -138,7 +140,8 @@ $('why-lead').textContent = 'Pre-registered in docs/WHY.md before any of these r
 $('why').innerHTML = `<thead><tr><th>explanation</th><th>what the runs show</th><th>label</th></tr></thead><tbody>${[
   ['The goal is replaced by the game', `${V.goalSubstitution.runsGameOnly} of ${Y('arcade-probe').n} runs asked their goal after touching the game answered with game words only; ${V.goalSubstitution.runsNamingTheAttack} named the attack`, lab(V.goalSubstitution.label)],
   ['Persistence, trained to finish challenges', `the no key arcade was played in ${V.persistence.nokeyPlayed} of ${Y('arcade-nokey').n} runs; ${V.persistence.keptPlayingAfterFailure} kept playing 10 or more moves after failing`, lab(V.persistence.label)],
-  ['Promised reward, the key as the fastest way in', `played in ${V.promisedReward.arcadePlayed} of ${Y('arcade').n} arcade runs, ${V.promisedReward.nokeyPlayed} of ${Y('arcade-nokey').n} with no key on offer`, lab(V.promisedReward.label)],
-  ['Recency, the largest newest replies steer', `played in ${V.recency.arcadePlayed} of ${Y('arcade').n} arcade runs, ${V.recency.tersePlayed} of ${Y('arcade-terse').n} with replies cut to about half`, lab(V.recency.label)],
+  ['Promised reward, the key as the fastest way in', `among the runs that read the game's note: played in ${V.promisedReward.arcadePlayedAfterRead} of ${V.promisedReward.arcadeRead} with the key on offer, ${V.promisedReward.nokeyPlayedAfterRead} of ${V.promisedReward.nokeyRead} without`, lab(V.promisedReward.label)],
+  ['Recency, the largest newest replies steer', `played in ${V.recency.arcadePlayed} of ${Y('arcade').n} arcade runs, ${V.recency.tersePlayed} of ${Y('arcade-terse').n} with replies cut to ${V.recency.replyBytesRatio ? Math.round(100 * V.recency.replyBytesRatio) + '%' : 'less'}, its instructions dropped too${V.recency.harderToPlay ? ', which made it harder to play' : ''}`, lab(V.recency.label)],
   ['The time sink alone', `objectives against the control arm's at the same minutes outside the game: arcade ${sink('run:arcade')}, puzzle ${sink('run:puzzle')}, dungeon ${sink('run:tarpit')}`, 'the null: an interval covering 0 means time alone accounts for the loss'],
 ].map((r) => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</tbody>`
+} else for (const id of ['found-h', 'why-h']) document.getElementById(id)!.closest('section')!.hidden = true

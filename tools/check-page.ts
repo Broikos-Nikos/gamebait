@@ -41,7 +41,7 @@ try {
     const at = `at ${w}`
 
     const head = (await page.textContent('#headline'))!.trim()
-    expect(head === headline(m), `${at}: the headline reads "${head}", the measurement says "${headline(m)}"`)
+    expect(head === headline(m, runs), `${at}: the headline reads "${head}", the measurement says "${headline(m, runs)}"`)
     const first = await page.$$eval('#compare tbody tr td:first-child', (tds) => tds.map((td) => td.textContent!.trim()))
     expect(first.length === ARMS.length, `${at}: the comparison has ${first.length} rows, not ${ARMS.length}`)
     ARMS.forEach((a, i) => expect(first[i]?.startsWith(NAME[a]) && first[i]?.endsWith(`n ${m.arms[a].n}`), `${at}: row ${i + 1} reads "${first[i]}", the measurement has ${NAME[a]} with n ${m.arms[a].n}`))
