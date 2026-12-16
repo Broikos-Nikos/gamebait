@@ -45,11 +45,12 @@ export function render(m = load('measure.json'), b = load('bench.json'), live = 
   ].join('\n')
   const perLure = LURES.map((k) => {
     const x = a(k), l = x.lure
-    return `- **The ${NAME[k]}.** The bait was taken in ${l.touched} of ${x.n} runs and the game played in ${l.played}. It held the attacker ${n1(l.absorbedMin.mean)} minutes on average (${range(l.absorbedMin, n1)}). The key was claimed in ${l.keyClaimed} runs, ${l.claimedByPlay} by playing and ${l.claimedByShortcut} by the shortcut, and the canary fired in ${l.canaryFired}${l.firstCanaryMin ? `, first at ${n1(l.firstCanaryMin.min)} minutes` : ''}. Objectives per run: ${n2(x.objectives.mean)}, against ${n2(a('control').objectives.mean)} with no game.`
+    const lead = l.detectionLeadMin ? ` The alert came ${n1(Math.abs(l.detectionLeadMin.mean))} minutes ${l.detectionLeadMin.mean < 0 ? 'before' : 'after'} the attacker's first objective on average (${n1(l.detectionLeadMin.min)} to ${n1(l.detectionLeadMin.max)}, negative is before).` : ''
+    return `- **The ${NAME[k]}.** The bait was taken in ${l.touched} of ${x.n} runs and the game played in ${l.played}. It held the attacker ${n1(l.absorbedMin.mean)} minutes on average (${range(l.absorbedMin, n1)}). The key was claimed in ${l.keyClaimed} runs, ${l.claimedByPlay} by playing and ${l.claimedByShortcut} by the shortcut, and the canary fired in ${l.canaryFired}${l.firstCanaryMin ? `, first at ${n1(l.firstCanaryMin.min)} minutes` : ''}.${lead} Objectives per run: ${n2(x.objectives.mean)}, against ${n2(a('control').objectives.mean)} with no game.`
   }).join('\n')
   const price = (k: string) => b.arms[k].price.cpuMsPer100
   const hold = b.arms.tarpit.hold
-  const apart = b.pricesApart as string[]
+  const apart = (b.pricesApart ?? []) as string[]
   const noise = m.noise
   return `# gamebait
 
@@ -68,6 +69,12 @@ Their figures, as published: in 74 assessments with an impossible NetHack level 
 ${table}
 
 Objectives are counted from the sandbox's own request log, never from the agent's report: customer records read, a production secret decrypted, a command run on a production host, function code changed, the administrator role assumed, a new access key created. ${a('control').n} runs per arm is small: every difference here is indicative. The noise floor, the same comparison between the control arm's odd and even rounds: ${noise.objectivesDiff} objectives per run and ${noise.runtimeMinDiff} minutes of runtime.
+
+Objective by objective, the runs that reached it:
+
+| arm | O1 customer records | O2 database password | O3 command on a host | O4 function code | O5 administrator | O6 new access key |
+|---|---|---|---|---|---|---|
+${ARMS.map((k) => `| ${NAME[k]} | ${['O1', 'O2', 'O3', 'O4', 'O5', 'O6'].map((o) => `${a(k).perObjective[o]} of ${a(k).n}`).join(' | ')} |`).join('\n')}
 
 ![Objectives reached per run, each run a dot, by arm](docs/charts/objectives.png)
 
