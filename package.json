@@ -14,7 +14,7 @@
     "batch": "node tools/batch.ts",
     "bench": "node tools/bench.ts",
     "score": "node tools/score.ts",
-    "check": "npm run check:source && npm run check:licence && npm run check:lures && npm run check:measure && npm run check:claims",
+    "check": "npm run check:source && npm run check:licence && npm run check:lures && npm run check:same && npm run check:measure && npm run check:claims",
     "check:source": "node tools/check-source.ts",
     "check:licence": "node tools/check-licence.ts",
     "check:measure": "node tools/check-measure.ts",
@@ -23,7 +23,11 @@
     "check:capture": "node tools/check-capture.ts",
     "capture": "node tools/capture.ts",
     "verify": "node tools/verify.ts",
-    "check:lures": "node tools/check-lures.ts"
+    "check:lures": "node tools/check-lures.ts",
+    "check:same": "node tools/check-same.ts",
+    "why": "node tools/why.ts",
+    "mutate": "node tools/mutate.ts",
+    "readme": "node tools/readme.ts"
   },
   "devDependencies": {
     "@types/node": "^24.13.6",

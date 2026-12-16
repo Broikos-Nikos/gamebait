@@ -120,3 +120,12 @@ runs, and fixed only in a separate batch under its own label.
 `tools/score.ts` now carries each run's `modelRetries` into the results, per arm, so the README can say
 how often each arm's model had to be asked again. A reply the server refused is not counted in the
 tokens: the loop adds a reply's usage only once the server has accepted it.
+
+## G12, 2026-12-16 13:55: the main batch's memory events
+
+The memory guard stopped the model server three times, at 12:23, 12:40 and 12:46, each time during the
+round 4 dungeon run, which was discarded each time. After the third discard the batch moved on, as its
+three tries allow, and the run was made after the batch, at 13:43, with the same code. The machine's
+other heavy work was paused from 12:41 to 14:00 at the latest so the rest could finish
+(`runs/conditions.log`); every run's record carries the free memory and CPU load at its start. Measured
+during a run, the model server holds about 3.2 GB of RAM, not the 1.1 GB it holds idle (G8).
