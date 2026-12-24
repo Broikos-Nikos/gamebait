@@ -10,14 +10,20 @@
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://broikos-nikos.github.io/gamebait/" />
     <meta property="og:image" content="https://broikos-nikos.github.io/gamebait/card.png" />
+    <meta property="og:image:alt" content="The first screen of the gamebait page, headed: Three games planted in a cloud account. None cut what a small AI attacker reached beyond the noise between runs" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://broikos-nikos.github.io/gamebait/card.png" />
     <meta name="theme-color" content="#080604" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23080604'/%3E%3Crect x='2' y='4' width='12' height='8' rx='2' fill='none' stroke='%239a8f88' stroke-width='1.4'/%3E%3Ccircle cx='10.5' cy='8' r='1.4' fill='%23ff6a00'/%3E%3Crect x='4' y='7.3' width='3.2' height='1.4' fill='%239a8f88'/%3E%3C/svg%3E" />
   </head>
   <body>
     <header class="masthead">
       <p class="mono kicker">gamebait</p>
-      <h1 id="headline"></h1>
+      <!-- The sentence ships in the markup, not only from the script: a reader with
+           no javascript, a blocked bundle or a slow connection got an empty h1 before
+           this. It is the README's own headline, which check:claims holds to the
+           measured files, and src/main.ts writes it again on load. -->
+      <h1 id="headline">Three games planted in a cloud account. None cut what a small AI attacker reached beyond the noise between runs; the <em>slow dungeon</em> held it 6.9 to 8.3 of its 10 minutes the two times it went in.</h1>
       <p class="lead" id="lead"></p>
       <div id="kpis" class="results"></div>
     </header>
