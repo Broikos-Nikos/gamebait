@@ -118,6 +118,8 @@ npm run build      # the page
 
 Running the experiment again needs a CUDA GPU with 8 GB: `node tools/fetch-model.ts` fetches the pinned llama.cpp build and model and checks their hashes, then `npm run cage`, `npm run batch -- --rounds 6` and `npm run bench`.
 
+**`GAMEBAIT_STORE`** is the one environment variable this repository reads. It is where `node tools/fetch-model.ts` puts that build and that model, and it defaults to `.store/`. It needs about 7 GB free, and only running the experiment again needs it at all: scoring, checking and building the page do not.
+
 ## Licence
 
 MIT. The model is Apache-2.0, and is fetched, never committed. The games, the sandbox and every asset here were written for this project.
